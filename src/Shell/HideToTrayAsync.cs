@@ -14,29 +14,32 @@ using WinRT.Interop;
 
 namespace iFluent;
 
-// Application shell: navigation between Mirroring / Notifications / Settings pages, window sizing to the
-// video aspect, the window-scoped alert modal + InfoBar, tray icon integration, dialog serialization and
-// onboarding prompt wiring. Page-specific behavior lives in each page's folder.
 public partial class MainWindow
 {
+    // Hides the window to the tray: stops the mirror and restores the iPhone, then hides the window.
     private async Task HideToTrayAsync()
     {
         if (_hideToTrayInProgress) return;
         _hideToTrayInProgress = true;
-        int showGen = Volatile.Read(ref _showFromTrayGeneration);
         try
         {
-            // Closing to tray must not abort an in-progress USB pairing/onboarding flow
-            // (pairing continues in the tray); only pause the mirror, undim/unmute iPhone, and keep clipboard alive.
+            // Closing to tray must not abort an in-progress USB pairing flow: pairing continues in
+            // the tray. Only the mirror is paused; clipboard stays active.
             await Controller.Mirror.MinimizeToTrayAsync();
         }
         catch
         {
         }
-        if (_hwnd != 0 && showGen == Volatile.Read(ref _showFromTrayGeneration))
+        try
         {
-            ShowWindow(_hwnd, SwHide);
+            if (_hwnd != 0)
+            {
+                ShowWindow(_hwnd, SwHide);
+            }
         }
-        _hideToTrayInProgress = false;
+        finally
+        {
+            _hideToTrayInProgress = false;
+        }
     }
 }

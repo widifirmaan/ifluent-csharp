@@ -132,57 +132,8 @@ public sealed partial class MirroringController : IAsyncDisposable
             _app.Log("[Audio] Forward otomatis aktif di preferensi tetapi stream display tidak ada; audio tidak diteruskan.");
         }
 
-        // Mute (10s hold) and dim (10s hold) must not block the attach path: this method runs while
-        // the controller holds _transitionLock, so awaiting them here froze disconnect, tray pause
-        // and reconnect for 20 seconds. Run them in the background and stop them when the session
-        // ends (session end cancels a per-session token, not the lifetime token).
-        var previousPost = Interlocked.Exchange(ref _postConnectCts, null);
-        if (previousPost is not null)
-        {
-            try { previousPost.Cancel(); } catch (ObjectDisposedException) { }
-            previousPost.Dispose();
-        }
-        var postCts = new CancellationTokenSource();
-        Volatile.Write(ref _postConnectCts, postCts);
-        var postToken = postCts.Token;
-        if (Volatile.Read(ref _hid) is { } hidForPostConnect)
-        {
-            _app.Log($"[HID] Mute/dim pasca-connect dijadwalkan di background: autoMute={prefs.AutoMuteOnConnect && _isAudioForwardedToPc && !_isIphoneSilent}, autoDim={prefs.AutoDimScreenOnConnect}.");
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    if (prefs.AutoMuteOnConnect && _isAudioForwardedToPc && !_isIphoneSilent)
-                    {
-                        _app.Log("[HID] Auto-mute: menahan VolumeDown 10 detik.");
-                        await MuteIphoneAsync(hidForPostConnect, postToken).ConfigureAwait(false);
-                        if (ReferenceEquals(Volatile.Read(ref _hid), hidForPostConnect))
-                        {
-                            _isIphoneSilent = true;
-                            _app.Log("[HID] Auto-mute selesai; volume iPhone di minimum.");
-                        }
-                    }
-
-                    if (prefs.AutoDimScreenOnConnect)
-                    {
-                        try { await Task.Delay(150, postToken).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
-                        _app.Log("[HID] Auto-dim: menahan BrightnessDown 10 detik.");
-                        if (await hidForPostConnect.DimScreenAsync(ct: postToken).ConfigureAwait(false))
-                        {
-                            _app.Log("[HID] Auto-dim selesai; kecerahan iPhone di minimum.");
-                        }
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    _app.Log("[HID] Mute/dim pasca-connect dibatalkan karena sesi berakhir atau user memutus.");
-                }
-                catch (Exception ex)
-                {
-                    _app.Log($"[HID] Mute/dim pasca-connect gagal: {ex.Message}");
-                }
-            });
-        }
+        // Mute and dim run in the background so the 10s holds never block _transitionLock.
+        SchedulePostConnectMuteAndDim();
 
         RaiseStateChanged();
     }

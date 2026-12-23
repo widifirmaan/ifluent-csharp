@@ -14,15 +14,12 @@ using WinRT.Interop;
 
 namespace iFluent;
 
-// Application shell: navigation between Mirroring / Notifications / Settings pages, window sizing to the
-// video aspect, the window-scoped alert modal + InfoBar, tray icon integration, dialog serialization and
-// onboarding prompt wiring. Page-specific behavior lives in each page's folder.
 public partial class MainWindow
 {
+    // Shows the window again from the tray and resumes mirroring.
     public async Task ShowFromTrayAsync()
     {
         if (_closingStarted) return;
-        Interlocked.Increment(ref _showFromTrayGeneration);
         try
         {
             if (_hwnd != 0)
@@ -32,7 +29,7 @@ public partial class MainWindow
             }
             Activate();
             ShowMirrorPage();
-            // Resume the paused stream if the session is still alive; otherwise (dead tunnel) reconnect fresh.
+            // Resume the paused stream if the session is still alive; otherwise reconnect fresh.
             await Controller.Mirror.ResumeMirrorFromTrayAsync();
             await Controller.Mirror.ResumeMirrorAsync();
         }

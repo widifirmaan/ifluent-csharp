@@ -14,18 +14,16 @@ using WinRT.Interop;
 
 namespace iFluent;
 
-// Application shell: navigation between Mirroring / Notifications / Settings pages, window sizing to the
-// video aspect, the window-scoped alert modal + InfoBar, tray icon integration, dialog serialization and
-// onboarding prompt wiring. Page-specific behavior lives in each page's folder.
 public partial class MainWindow
 {
+    // Exit from the tray is the only path that actually closes the app:
+    // restore brightness/volume, lock the iPhone, then let the window close.
     private async void ExitFromTray()
     {
         _exitRequested = true;
         _tray?.RemoveTrayIcon();
         try
         {
-            // Lock the iPhone before closing the app; shutdown then tears down clipboard/all servers.
             await Controller.Mirror.LockBeforeExitAsync();
         }
         catch

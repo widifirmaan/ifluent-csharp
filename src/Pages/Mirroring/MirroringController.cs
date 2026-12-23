@@ -117,6 +117,18 @@ public sealed partial class MirroringController : IAsyncDisposable
     public event Action? StateChanged;
     public event Action<(uint Width, uint Height)>? VideoSizeChanged;
     public bool IsScreenDimmed => Volatile.Read(ref _hid)?.IsScreenDimmed ?? false;
+
+    // Stops a background mute/dim hold started after connect, so it cannot keep pressing keys after
+    // the session ends or the window is hidden.
+    private void CancelPostConnectTask()
+    {
+        var cts = Interlocked.Exchange(ref _postConnectCts, null);
+        if (cts is not null)
+        {
+            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+            cts.Dispose();
+        }
+    }
     // ------------------------------------------------------------------
     // Connection
     // ------------------------------------------------------------------

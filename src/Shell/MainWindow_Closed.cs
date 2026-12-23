@@ -14,11 +14,9 @@ using WinRT.Interop;
 
 namespace iFluent;
 
-// Application shell: navigation between Mirroring / Notifications / Settings pages, window sizing to the
-// video aspect, the window-scoped alert modal + InfoBar, tray icon integration, dialog serialization and
-// onboarding prompt wiring. Page-specific behavior lives in each page's folder.
 public partial class MainWindow
 {
+    // Runs after the window has closed (Exit from tray or Windows shutdown).
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
         _closingStarted = true;

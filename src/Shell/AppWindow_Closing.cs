@@ -14,9 +14,12 @@ using WinRT.Interop;
 
 namespace iFluent;
 
-// Application shell: navigation between Mirroring / Notifications / Settings pages, window sizing to the
-// video aspect, the window-scoped alert modal + InfoBar, tray icon integration, dialog serialization and
-// onboarding prompt wiring. Page-specific behavior lives in each page's folder.
+// Application shell: window closing and tray behavior.
+//
+// Rules:
+// - X hides the window to the tray (does not close the app).
+// - Exit from the tray is the only path that actually closes the app.
+// - Windows shutdown (WM_ENDSESSION) closes the app immediately.
 public partial class MainWindow
 {
     private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -26,9 +29,12 @@ public partial class MainWindow
             return;
         }
 
-        // Close button minimizes to tray: stop mirror, hide window, keep notifications alive.
+        // Close button hides to tray instead of closing the app.
         args.Cancel = true;
-        if (_hideToTrayInProgress) return;
+        if (_hideToTrayInProgress)
+        {
+            return;
+        }
         _ = HideToTrayAsync();
     }
 }
