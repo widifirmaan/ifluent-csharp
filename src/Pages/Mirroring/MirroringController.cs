@@ -34,6 +34,7 @@ public sealed partial class MirroringController : IAsyncDisposable
     private readonly string _hostName;
 
     private CancellationTokenSource? _connectAttemptCts;
+    private CancellationTokenSource? _postConnectCts;
     private int _connectInFlight;
     private int _displayLossRetryInFlight;
     private DisplayMediaStreamSession? _latestFaultedDisplay;

@@ -90,6 +90,9 @@ public sealed partial class MirroringController : IAsyncDisposable
                         var saved = _vault.ListDevices().FirstOrDefault(d => d.RemotePairingIdentity is not null);
                         if (saved is not null)
                         {
+                            // Release the single-flight guard before reconnecting: the new session
+                            // attaches a fresh display stream, and a fault there must be retried.
+                            Volatile.Write(ref _displayLossRetryInFlight, 0);
                             _app.Log("[Display] Reconnecting the whole session after mirror retries failed.");
                             await ConnectWifiRecordAsync(saved, maxAttempts: 2).ConfigureAwait(false);
                         }

@@ -24,6 +24,12 @@ public sealed partial class MirroringController
         try
         {
             _hasFirstVideoFrame = false;
+            var postConnect = Interlocked.Exchange(ref _postConnectCts, null);
+            if (postConnect is not null)
+            {
+                try { postConnect.Cancel(); } catch (ObjectDisposedException) { }
+                postConnect.Dispose();
+            }
 
             var displaySession = Interlocked.Exchange(ref _displaySession, null);
             if (displaySession is not null)

@@ -25,6 +25,13 @@ public sealed partial class MirroringController : IAsyncDisposable
         _lockState.Reset();
         _resumeAudioAfterTray = false;
         Volatile.Write(ref _latestFaultedDisplay, null);
+        // Stop a still-running post-connect mute/dim hold so it cannot keep pressing keys after teardown.
+        var postConnect = Interlocked.Exchange(ref _postConnectCts, null);
+        if (postConnect is not null)
+        {
+            try { postConnect.Cancel(); } catch (ObjectDisposedException) { }
+            postConnect.Dispose();
+        }
 
         var displaySession = Interlocked.Exchange(ref _displaySession, null);
         var orientation = Interlocked.Exchange(ref _orientation, null);

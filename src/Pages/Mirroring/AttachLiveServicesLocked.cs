@@ -117,35 +117,52 @@ public sealed partial class MirroringController : IAsyncDisposable
             StartAudioForwarding(prefs);
         }
 
-        // Auto-mute only after PC audio forwarding is actually running.
-        if (prefs.AutoMuteOnConnect && _isAudioForwardedToPc && Volatile.Read(ref _hid) is { } muteHid && !_isIphoneSilent)
+        // Mute (10s hold) and dim (10s hold) must not block the attach path: this method runs while
+        // the controller holds _transitionLock, so awaiting them here froze disconnect, tray pause
+        // and reconnect for 20 seconds. Run them in the background and stop them when the session
+        // ends (session end cancels a per-session token, not the lifetime token).
+        var previousPost = Interlocked.Exchange(ref _postConnectCts, null);
+        if (previousPost is not null)
         {
-            try
-            {
-                await MuteIphoneAsync(muteHid, ct).ConfigureAwait(false);
-                _isIphoneSilent = true;
-                _app.Log("[HID] Auto-muted iPhone after audio forwarding started.");
-            }
-            catch (Exception ex)
-            {
-                _app.Log($"[HID] Auto-mute failed: {ex.Message}");
-            }
+            try { previousPost.Cancel(); } catch (ObjectDisposedException) { }
+            previousPost.Dispose();
         }
-
-        if (prefs.AutoDimScreenOnConnect && Volatile.Read(ref _hid) is { } dimHid)
+        var postCts = new CancellationTokenSource();
+        Volatile.Write(ref _postConnectCts, postCts);
+        var postToken = postCts.Token;
+        if (Volatile.Read(ref _hid) is { } hidForPostConnect)
         {
-            try { await Task.Delay(150, ct).ConfigureAwait(false); } catch (OperationCanceledException) { }
-            try
+            _ = Task.Run(async () =>
             {
-                if (await dimHid.DimScreenAsync(ct: ct).ConfigureAwait(false))
+                try
                 {
-                    _app.Log("[HID] Auto-dimmed iPhone screen on connect.");
+                    if (prefs.AutoMuteOnConnect && _isAudioForwardedToPc && !_isIphoneSilent)
+                    {
+                        await MuteIphoneAsync(hidForPostConnect, postToken).ConfigureAwait(false);
+                        if (ReferenceEquals(Volatile.Read(ref _hid), hidForPostConnect))
+                        {
+                            _isIphoneSilent = true;
+                            _app.Log("[HID] Auto-muted iPhone after audio forwarding started.");
+                        }
+                    }
+
+                    if (prefs.AutoDimScreenOnConnect)
+                    {
+                        try { await Task.Delay(150, postToken).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                        if (await hidForPostConnect.DimScreenAsync(ct: postToken).ConfigureAwait(false))
+                        {
+                            _app.Log("[HID] Auto-dimmed iPhone screen on connect.");
+                        }
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                _app.Log($"[HID] {ex.Message}");
-            }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    _app.Log($"[HID] Post-connect mute/dim failed: {ex.Message}");
+                }
+            });
         }
 
         RaiseStateChanged();
