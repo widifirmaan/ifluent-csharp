@@ -13,7 +13,11 @@ public static class AppData
 
     private static string ResolveRoot()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, FolderName);
+        // For single-file publish AppContext.BaseDirectory points at the temp extraction folder
+        // (%TEMP%\.net\iFluent\<random>), so the data root would change every launch and settings,
+        // vault and logs would disappear. Use the folder of the actual exe instead.
+        string baseDir = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        string root = Path.Combine(baseDir, FolderName);
         try
         {
             Directory.CreateDirectory(root);
