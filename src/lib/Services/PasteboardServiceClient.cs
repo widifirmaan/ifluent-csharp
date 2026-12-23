@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using IphoneFluent.AppleProtocol.Plist;
@@ -327,36 +327,6 @@ public static partial class PasteboardUtis
         string.Equals(uti, "public.content", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(uti, "public.composite-content", StringComparison.OrdinalIgnoreCase);
 
-    public static bool IsBookmarkPlistBytes(ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.Length < 16 || !bytes[..8].SequenceEqual("bplist00"u8))
-        {
-            return false;
-        }
-        try
-        {
-            var pl = PlistCodec.Parse(bytes);
-            if (string.Equals(pl.Get("$archiver")?.AsString(), "NSKeyedArchiver", StringComparison.Ordinal))
-            {
-                if (pl.Get("$objects")?.AsArray() is { } objs)
-                {
-                    foreach (var o in objs)
-                    {
-                        if (o.Kind == PlistKind.String &&
-                            o.AsString() is { } s &&
-                            (s is "FINode" or "FI URL" or "NSURL" || s.StartsWith("file:///", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        catch
-        {
-        }
-        return false;
-    }
 
     public static string? DecodeTextBytes(string uti, byte[] bytes)
     {
@@ -573,11 +543,6 @@ public static partial class PasteboardUtis
         return null;
     }
 
-    public static string BuildClipboardFileUrl(string fileName)
-    {
-        string leaf = fileName.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "file.bin";
-        return "file:///clipboard/" + Uri.EscapeDataString(leaf);
-    }
 
     public static string? ExtractItemFilename(PasteboardItem item)
     {
@@ -950,17 +915,6 @@ public sealed class PasteboardServiceClient : IAsyncDisposable, IDisposable
         return PasteboardSnapshot.Parse(reply);
     }
 
-    public async Task<bool> PingKeepaliveAsync(TimeSpan timeout, CancellationToken ct = default)
-    {
-        try
-        {
-            return await _xpc.PingAndMeasureRttMsAsync(timeout, ct).ConfigureAwait(false) is not null;
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     public async Task<byte[]?> ResolveAsync(
         long itemIndex,
@@ -1007,15 +961,6 @@ public sealed class PasteboardServiceClient : IAsyncDisposable, IDisposable
         return SetItemVariantsAsync(variants, pasteboardName, ct);
     }
 
-    public Task<PasteboardChangeId> SetImagesAsync(
-        IReadOnlyList<(string Uti, byte[] Bytes)> variants,
-        string pasteboardName = GeneralPasteboard,
-        CancellationToken ct = default,
-        Action<long, long>? onProgress = null)
-    {
-        if (variants.Count == 0) return Task.FromResult(default(PasteboardChangeId));
-        return SetItemVariantsAsync(variants, pasteboardName, ct, onProgress);
-    }
 
     public Task<PasteboardChangeId> SetFileAsync(
         byte[] bytes,
@@ -1064,28 +1009,7 @@ public sealed class PasteboardServiceClient : IAsyncDisposable, IDisposable
         return SetItemVariantsAsync(variants, pasteboardName, ct, onProgress);
     }
 
-    public async Task SetAutoNotifyAsync(
-        bool enable,
-        PasteboardDataPolicy? policy = null,
-        string pasteboardName = GeneralPasteboard,
-        CancellationToken ct = default)
-    {
-        var req = XpcObject.Dict(new Dictionary<string, XpcObject>(StringComparer.Ordinal)
-        {
-            ["command"] = XpcObject.String("AUTONOTIFY"),
-            ["enable"] = XpcObject.Bool(enable),
-            ["pasteboardName"] = XpcObject.String(pasteboardName),
-            ["dataPolicy"] = policy.HasValue ? policy.Value.ToXpc() : XpcObject.Null()
-        });
-        await _xpc.SendObjectAsync(req, expectReply: false, ct).ConfigureAwait(false);
-    }
 
-    public async Task<PasteboardSnapshot> ReceivePushAsync(CancellationToken ct = default)
-    {
-        var push = await _xpc.ReceiveRootAsync(ct).ConfigureAwait(false);
-        ThrowIfServiceError(push);
-        return PasteboardSnapshot.Parse(push);
-    }
 
     private static void AppendFileMetadataVariants(List<(string Uti, byte[] Bytes)> variants, string? fileName)
     {

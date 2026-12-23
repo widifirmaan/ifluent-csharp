@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using IphoneFluent.AppleProtocol.Plist;
@@ -79,22 +79,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
         _pumpTask = Task.Run(BackgroundPumpLoopAsync);
     }
 
-    public async Task SendPingAsync(CancellationToken ct = default)
-    {
-        byte[] opaque = new byte[8];
-        BinaryPrimitives.WriteInt64LittleEndian(opaque, Environment.TickCount64);
-        await _writeLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            ThrowIfFaulted();
-            await _stream.WriteAsync(Http2Codec.SerializePing(opaque, flags: 0x00), ct).ConfigureAwait(false);
-            await _stream.FlushAsync(ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
-    }
 
     // Sends an HTTP/2 PING and waits for the peer's PING ACK (requires background pump running), acting as a deterministic TCP RTT barrier so prior one-way XPC frames have landed at iOS. Returns measured round-trip time in milliseconds, or null when pump is inactive or timed out.
     public async Task<long?> PingAndMeasureRttMsAsync(TimeSpan timeout, CancellationToken ct = default)
@@ -341,106 +325,7 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
     public Task<PlistValue> ReceiveRootAsync(CancellationToken ct = default) =>
         ReceiveFromChannelAsync(RootChannel, ct);
 
-    public async Task SendFileTransferAsync(
-        ulong transferId,
-        ReadOnlyMemory<byte> data,
-        Action<int, int>? onProgress = null,
-        CancellationToken ct = default)
-    {
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await _writeLock.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                ThrowIfFaulted();
-                uint streamId = _nextOutboundFileStream;
-                _nextOutboundFileStream += 2;
-                lock (_stateLock)
-                {
-                    _finishedFileTransferStreams.Add(streamId);
-                }
 
-                await _stream.WriteAsync(Http2Codec.SerializeHeaders(streamId), ct).ConfigureAwait(false);
-                byte[] preamble = new XpcMessage(XpcFlags.FileTxStreamRequest | XpcFlags.AlwaysSet, transferId, null).Encode();
-                await SendHttp2DataWithWriteLockAsync(streamId, preamble, endStream: false, ct).ConfigureAwait(false);
-
-                int total = data.Length;
-                onProgress?.Invoke(0, total);
-
-                if (total > 0)
-                {
-                    const int chunkSize = 64 * 1024;
-                    int sent = 0;
-                    while (sent < total)
-                    {
-                        int take = Math.Min(chunkSize, total - sent);
-                        await SendHttp2DataWithWriteLockAsync(streamId, data.Slice(sent, take).ToArray(), endStream: false, ct)
-                            .ConfigureAwait(false);
-                        sent += take;
-                        onProgress?.Invoke(sent, total);
-                    }
-                }
-
-                await SendHttp2DataWithWriteLockAsync(streamId, [], endStream: true, ct).ConfigureAwait(false);
-                await _stream.FlushAsync(ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                _writeLock.Release();
-            }
-        }
-        finally
-        {
-            _sendLock.Release();
-        }
-    }
-
-    public async IAsyncEnumerable<byte[]> ReadFileChunksAsync(
-        long totalSize,
-        uint fileIndex,
-        [EnumeratorCancellation] CancellationToken ct = default)
-    {
-        uint streamId = (fileIndex + 1) * 2;
-        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await _writeLock.WaitAsync(ct).ConfigureAwait(false);
-            try
-            {
-                ThrowIfFaulted();
-                await _stream.WriteAsync(Http2Codec.SerializeHeaders(streamId), ct).ConfigureAwait(false);
-                byte[] openWrapper = new XpcMessage(XpcFlags.AlwaysSet | XpcFlags.FileTxStreamResponse, 0, null).Encode();
-                await SendHttp2DataWithWriteLockAsync(streamId, openWrapper, endStream: false, ct).ConfigureAwait(false);
-                await _stream.FlushAsync(ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                _writeLock.Release();
-            }
-        }
-        finally
-        {
-            _sendLock.Release();
-        }
-
-        long got = 0;
-        while (got < totalSize)
-        {
-            byte[] chunk = await ReadRawStreamChunkAsync(streamId, ct).ConfigureAwait(false);
-            ReadOnlyMemory<byte> slice = StripXpcWrapperPrefix(chunk, out bool stripped);
-            if (stripped && slice.Length == 0)
-            {
-                continue;
-            }
-            if (slice.Length == 0)
-            {
-                continue;
-            }
-            got += slice.Length;
-            yield return slice.ToArray();
-        }
-    }
 
     private async Task<PlistValue> ReceiveFromChannelAsync(
         uint channel,

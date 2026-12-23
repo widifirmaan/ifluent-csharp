@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -134,27 +134,6 @@ public static class MdnsDiscovery
         return discovered;
     }
 
-    public static bool ValidateAppleMobDev2AuthTag(string hostId, string serviceIdentifier, string base64AuthTag)
-    {
-        try
-        {
-            byte[] decoded = Convert.FromBase64String(base64AuthTag.Trim());
-            if (decoded.Length < 8) return false;
-
-            byte[] key = AppleCrypto.HkdfSha512(
-                Encoding.UTF8.GetBytes(hostId),
-                ReadOnlySpan<byte>.Empty,
-                ReadOnlySpan<byte>.Empty,
-                32);
-
-            byte[] hmac = HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(serviceIdentifier));
-            return CryptographicOperations.FixedTimeEquals(hmac.AsSpan(0, 8), decoded.AsSpan(0, 8));
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     public static byte[] BuildDnsPtrQuery(string serviceName, ushort transactionId = 0, bool unicastResponse = true)
     {

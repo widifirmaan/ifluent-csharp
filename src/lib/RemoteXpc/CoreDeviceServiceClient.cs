@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using IphoneFluent.AppleProtocol.Plist;
 
 namespace IphoneFluent.AppleProtocol.RemoteXpc;
@@ -45,71 +45,6 @@ public sealed class CoreDeviceServiceClient : IAsyncDisposable, IDisposable
         CancellationToken ct = default) =>
         InvokeInnerAsync(featureIdentifier, input, null, ct);
 
-    public Task<PlistValue> InvokeWithActionAsync(
-        string? featureIdentifier,
-        Dictionary<string, PlistValue> input,
-        string actionIdentifier,
-        CancellationToken ct = default) =>
-        InvokeInnerAsync(featureIdentifier, input, actionIdentifier, ct);
-
-    public async IAsyncEnumerable<PlistValue> InvokeStreamingAsync(
-        string featureIdentifier,
-        Dictionary<string, PlistValue> input,
-        [EnumeratorCancellation] CancellationToken ct = default)
-    {
-        var streamProxy = new Dictionary<string, XpcObject>(StringComparer.Ordinal)
-        {
-            ["sideChannel"] = XpcObject.Uuid(Guid.NewGuid())
-        };
-        var streamInput = new Dictionary<string, XpcObject>(StringComparer.Ordinal)
-        {
-            ["actualInput"] = XpcObject.FromPlist(PlistValue.Dict(input)),
-            ["streamProxy"] = XpcObject.Dict(streamProxy)
-        };
-
-        var req = BuildEnvelope(featureIdentifier, XpcObject.Dict(streamInput), actionIdentifier: null, protocolVersion: 2);
-        await _rpcLock.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await _xpc.SendObjectAsync(req, expectReply: true, ct).ConfigureAwait(false);
-
-            while (!ct.IsCancellationRequested)
-            {
-                var response = await _xpc.ReceiveRootAsync(ct).ConfigureAwait(false);
-                var status = response.Get(SideChannelStatusKey)?.AsDict();
-                if (status is null)
-                {
-                    if (response.Get("CoreDevice.error") is { } err)
-                    {
-                        throw new CoreDeviceException($"CoreDevice streaming error: {err.AsString() ?? err.Kind.ToString()}");
-                    }
-                    throw new CoreDeviceException($"Missing '{SideChannelStatusKey}' in streaming response.");
-                }
-
-                if (status.TryGetValue("receivedError", out var recErr))
-                {
-                    throw new CoreDeviceException($"CoreDevice side-channel error: {recErr.AsString() ?? recErr.Kind.ToString()}");
-                }
-                if (status.ContainsKey("finishStreaming"))
-                {
-                    yield break;
-                }
-                if (status.TryGetValue("pushing", out var pushing) &&
-                    pushing.AsDict()?.TryGetValue("elements", out var elemVal) == true &&
-                    elemVal.AsArray() is { } elements)
-                {
-                    foreach (var elem in elements)
-                    {
-                        yield return elem;
-                    }
-                }
-            }
-        }
-        finally
-        {
-            _rpcLock.Release();
-        }
-    }
 
     private async Task<PlistValue> InvokeInnerAsync(
         string? featureIdentifier,

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -77,54 +77,8 @@ public static class AppleSrp6a
         serverProofM2.Length == session.ExpectedServerProofM2.Length &&
         CryptographicOperations.FixedTimeEquals(session.ExpectedServerProofM2, serverProofM2);
 
-    internal static byte[] ComputeVerifier(string username, string password, ReadOnlySpan<byte> salt)
-    {
-        byte[] userBytes = Encoding.UTF8.GetBytes(username);
-        byte[] passBytes = Encoding.UTF8.GetBytes(password);
-        byte[] identityHash = ComputeIdentityHash(userBytes, passBytes);
-        var x = ComputeX(salt, identityHash);
-        return BigInteger.ModPow(G, x, N).ToByteArray(isUnsigned: true, isBigEndian: true);
-    }
 
-    internal static byte[] ComputeServerPublicEphemeral(ReadOnlySpan<byte> serverPrivateEphemeralB, ReadOnlySpan<byte> verifier)
-    {
-        var b = new BigInteger(serverPrivateEphemeralB, isUnsigned: true, isBigEndian: true);
-        var v = new BigInteger(verifier, isUnsigned: true, isBigEndian: true);
-        var k = ComputeK();
-        var bPub = ((k * v) % N + BigInteger.ModPow(G, b, N)) % N;
-        return bPub.ToByteArray(isUnsigned: true, isBigEndian: true);
-    }
 
-    internal static (byte[] ExpectedM1, byte[] ServerProofM2, byte[] SessionKey) ProcessClientProofOnServer(
-        ReadOnlySpan<byte> serverPrivateEphemeralB,
-        ReadOnlySpan<byte> verifier,
-        ReadOnlySpan<byte> clientPublicEphemeralA,
-        string username,
-        ReadOnlySpan<byte> salt)
-    {
-        var b = new BigInteger(serverPrivateEphemeralB, isUnsigned: true, isBigEndian: true);
-        var v = new BigInteger(verifier, isUnsigned: true, isBigEndian: true);
-        var aPub = new BigInteger(clientPublicEphemeralA, isUnsigned: true, isBigEndian: true);
-        if ((aPub % N).IsZero)
-        {
-            throw new CryptographicException("Client SRP ephemeral public key A is congruent to 0 mod N.");
-        }
-
-        var k = ComputeK();
-        var bPub = ((k * v) % N + BigInteger.ModPow(G, b, N)) % N;
-        byte[] aBytes = aPub.ToByteArray(isUnsigned: true, isBigEndian: true);
-        byte[] bBytes = bPub.ToByteArray(isUnsigned: true, isBigEndian: true);
-
-        var u = ComputeU(aBytes, bBytes);
-        var baseVal = (aPub * BigInteger.ModPow(v, u, N)) % N;
-        var secret = BigInteger.ModPow(baseVal, b, N);
-        byte[] sessionKey = SHA512.HashData(secret.ToByteArray(isUnsigned: true, isBigEndian: true));
-
-        byte[] userBytes = Encoding.UTF8.GetBytes(username);
-        byte[] m1 = ComputeM1(aBytes, bBytes, sessionKey, userBytes, salt);
-        byte[] m2 = ComputeM2(aBytes, m1, sessionKey);
-        return (m1, m2, sessionKey);
-    }
 
     private static BigInteger ComputeU(ReadOnlySpan<byte> aBytes, ReadOnlySpan<byte> bBytes)
     {

@@ -347,53 +347,6 @@ public sealed class D3D11VideoPresenter : IDisposable
         return cropped;
     }
 
-    internal static byte[]? ReadBgraTextureWithCopyResource(
-        ID3D11Device device,
-        ID3D11DeviceContext context,
-        ID3D11Texture2D sourceTexture,
-        out uint width,
-        out uint height)
-    {
-        var desc = sourceTexture.Description;
-        width = desc.Width;
-        height = desc.Height;
-        var stagingDesc = new Texture2DDescription(
-            desc.Format,
-            desc.Width,
-            desc.Height,
-            mipLevels: 1,
-            arraySize: 1,
-            bindFlags: BindFlags.None,
-            usage: ResourceUsage.Staging,
-            cpuAccessFlags: CpuAccessFlags.Read,
-            sampleCount: 1,
-            sampleQuality: 0,
-            miscFlags: ResourceOptionFlags.None);
-        using ID3D11Texture2D staging = device.CreateTexture2D(stagingDesc);
-        context.CopyResource(staging, sourceTexture);
-        MappedSubresource mapped = context.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
-        try
-        {
-            byte[] raw = new byte[(int)width * (int)height * 4];
-            unsafe
-            {
-                byte* src = (byte*)mapped.DataPointer;
-                fixed (byte* dst = raw)
-                {
-                    int rowBytes = (int)width * 4;
-                    for (int row = 0; row < (int)height; row++)
-                    {
-                        Buffer.MemoryCopy(src + (long)row * mapped.RowPitch, dst + (long)row * rowBytes, rowBytes, rowBytes);
-                    }
-                }
-            }
-            return CropBgraSurfaceToRgba(raw, width, height, width, height, out width, out height);
-        }
-        finally
-        {
-            context.Unmap(staging, 0);
-        }
-    }
 
     private bool _decoderNeedsKeyframe;
     private long _lastKeyframeRequestTickMs;
@@ -512,24 +465,6 @@ public sealed class D3D11VideoPresenter : IDisposable
         }
     }
 
-    public VideoPresenterStats GetStats()
-    {
-        lock (_sync)
-        {
-            string mode = _decoder is null
-                ? "Idle"
-                : (_decoderIsHardware ? "Hardware DXVA2/D3D11" : "Software MFT");
-            return new VideoPresenterStats(
-                mode,
-                _decoderIsHardware,
-                _decoderWidth,
-                _decoderHeight,
-                _activeWidth,
-                _activeHeight,
-                _framesDecoded,
-                _framesPresented);
-        }
-    }
 
     /// <summary>
     /// Initializes D3D11 device + MediaFoundation + DXGI swapchain for composition and attaches it
@@ -580,14 +515,6 @@ public sealed class D3D11VideoPresenter : IDisposable
     /// Initializes the D3D11 device and MediaFoundation pipeline off-screen (useful for unit tests
     /// or warm startup prior to XAML load).
     /// </summary>
-    public void InitializeDeviceOnly()
-    {
-        lock (_sync)
-        {
-            ThrowIfDisposed();
-            EnsureD3D11Initialized();
-        }
-    }
 
     /// <summary>
     /// Resizes the composition swapchain cleanly to match the panel's physical dimensions.

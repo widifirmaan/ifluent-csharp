@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using IphoneFluent.AppleProtocol.RemoteXpc;
 
@@ -123,17 +123,6 @@ public sealed class HidController : IAsyncDisposable
     public bool IsLockedByController => _isLockedByController;
 
     public void ClearLockState() => _isLockedByController = false;
-
-    internal static HidController CreateForTesting(
-        Stream indigoStream,
-        Stream universalStream,
-        bool enableUniversalKeyboard = false) =>
-        new(
-            new RemoteXpcClient(indigoStream),
-            new RemoteXpcClient(universalStream),
-            session: null,
-            startPumps: false,
-            universalKeyboardUnavailable: !enableUniversalKeyboard);
 
     public static async Task<HidController> ConnectAsync(IphoneSession session, CancellationToken ct = default)
     {

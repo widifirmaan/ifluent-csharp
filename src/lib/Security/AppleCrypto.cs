@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Org.BouncyCastle.Crypto.Agreement;
@@ -88,15 +88,6 @@ public static class AppleCrypto
         return signer.GenerateSignature();
     }
 
-    public static bool VerifyEd25519(byte[] publicKey32, ReadOnlySpan<byte> message, byte[] signature)
-    {
-        var pub = new Ed25519PublicKeyParameters(publicKey32);
-        var verifier = new Ed25519Signer();
-        verifier.Init(false, pub);
-        byte[] msg = message.ToArray();
-        verifier.BlockUpdate(msg, 0, msg.Length);
-        return verifier.VerifySignature(signature);
-    }
 
     public static (byte[] PrivateKey, byte[] PublicKey) GenerateX25519KeyPair()
     {
@@ -136,23 +127,6 @@ public static class AppleCrypto
         CreateUuidV3Dns(name).ToUpperInvariant();
 
     // Returns the case-preserving Windows DNS hostname (ComputerNameDnsHostname = 1), matching Python/Rust host_identifier() case sensitivity rather than uppercased MachineName.
-    public static string GetDnsHostNameExactCase()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            char[] buf = new char[256];
-            uint len = (uint)buf.Length;
-            if (GetComputerNameExW(1, buf, ref len) && len > 0)
-            {
-                string s = new string(buf, 0, (int)len).Trim();
-                if (!string.IsNullOrEmpty(s))
-                {
-                    return s;
-                }
-            }
-        }
-        return Environment.MachineName;
-    }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern bool GetComputerNameExW(int nameType, [Out] char[] lpBuffer, ref uint nSize);

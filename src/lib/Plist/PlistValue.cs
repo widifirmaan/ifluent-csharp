@@ -81,13 +81,6 @@ public sealed class PlistValue : IEquatable<PlistValue>
         PlistKind.Integer when IntValue >= 0 => (ulong)IntValue,
         _ => null
     };
-    public double? AsDouble() => Kind switch
-    {
-        PlistKind.Real => RealValue,
-        PlistKind.Integer => IntValue,
-        PlistKind.UInteger => UIntValue,
-        _ => null
-    };
     public byte[]? AsData() => DataValue;
     public Dictionary<string, PlistValue>? AsDict() => DictValue;
     public List<PlistValue>? AsArray() => ArrayValue;

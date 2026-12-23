@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
@@ -187,22 +187,6 @@ public sealed class LockdownClient : IAsyncDisposable, IDisposable
         }
     }
 
-    public async Task StopSessionAsync(CancellationToken ct = default)
-    {
-        if (string.IsNullOrEmpty(_sessionId)) return;
-        var req = new Dictionary<string, PlistValue>(StringComparer.Ordinal)
-        {
-            ["Request"] = PlistValue.String("StopSession"),
-            ["SessionID"] = PlistValue.String(_sessionId)
-        };
-        var res = await SendAndReceiveAsync(PlistValue.Dict(req), ct).ConfigureAwait(false);
-        // Upstream (pymobiledevice3 stop_session) requires Result == Success.
-        if (!string.Equals(res.Get("Result")?.AsString(), "Success", StringComparison.Ordinal))
-        {
-            throw new LockdownException("lockdownd did not confirm StopSession.");
-        }
-        _sessionId = null;
-    }
 
     public async Task<LockdownServiceEndpoint> StartServiceAsync(
         string serviceName,

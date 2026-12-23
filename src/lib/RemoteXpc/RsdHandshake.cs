@@ -1,4 +1,4 @@
-﻿using IphoneFluent.AppleProtocol.Plist;
+using IphoneFluent.AppleProtocol.Plist;
 
 namespace IphoneFluent.AppleProtocol.RemoteXpc;
 
@@ -94,15 +94,6 @@ public sealed class RsdHandshake
     }
 
     // Ported from pymobiledevice3 remote/remote_service_discovery.py require_feature(): verify the service advertises a feature. A service with no Features list is never denied (absence of advertisement is not evidence of a missing capability).
-    public void RequireFeature(string serviceName, string feature)
-    {
-        var entry = GetRequiredService(serviceName);
-        if (entry.Features.Count > 0 && !entry.Features.Contains(feature, StringComparer.Ordinal))
-        {
-            throw new InvalidOperationException(
-                $"RSD service '{serviceName}' does not advertise feature '{feature}'.");
-        }
-    }
 
     public RsdServiceEntry GetRequiredService(string serviceName)
     {
