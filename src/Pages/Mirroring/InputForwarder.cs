@@ -44,7 +44,6 @@ public partial class InputForwarder : IAsyncDisposable
         Func<CancellationToken> lifetimeToken,
         Func<ClipboardServer?>? clipboard = null)
     {
-        Trace.Step("src/Pages/Mirroring/InputForwarder.cs:46", "enter method");
         _log = log;
         _hid = hid;
         _presenter = presenter;

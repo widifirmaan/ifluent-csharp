@@ -20,11 +20,9 @@ public partial class MirroringPage
 {
     private void TouchOverlay_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/TouchOverlay_PointerWheelChanged.cs:22", "enter method");
         e.Handled = true;
         if (!Mirror.IsConnected || _pointerDown || Mirror.IsIphoneLocked || Mirror.IsUnlocking)
         {
-            Trace.Step("src/Pages/Mirroring/TouchOverlay_PointerWheelChanged.cs:25", "enter if");
             return;
         }
 
@@ -32,7 +30,6 @@ public partial class MirroringPage
         int delta = pt.Properties.MouseWheelDelta;
         if (delta == 0 || !TryMapPointerToNormalized(pt, out double nx, out double ny))
         {
-            Trace.Step("src/Pages/Mirroring/TouchOverlay_PointerWheelChanged.cs:32", "enter if");
             return;
         }
 

@@ -21,12 +21,9 @@ public partial class MainWindow
 {
     private void InstallTray()
     {
-        Trace.Step("src/InstallTray.cs:23", "enter method");
         try
         {
-            Trace.Step("src/InstallTray.cs:25", "enter try");
             _hwnd = WindowNative.GetWindowHandle(this);
-            Trace.Step("src/InstallTray.cs:27", "check if");
             if (_hwnd == 0) return;
 
             Controller.Mirror.AttachClipboardWindowHandle(_hwnd);
@@ -39,20 +36,17 @@ public partial class MainWindow
             {
                 if (confirmed)
                 {
-                    Trace.Step("src/InstallTray.cs:53", "enter if");
                     _exitRequested = true;
                     Controller.ShutdownSynchronouslyOnExit(2200);
                 }
                 else
                 {
-                    Trace.Step("src/InstallTray.cs:58", "enter else");
                     _exitRequested = false;
                 }
             };
         }
         catch
         {
-            Trace.Step("src/InstallTray.cs:64", "enter catch");
         }
     }
 }

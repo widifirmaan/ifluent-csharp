@@ -10,7 +10,6 @@ public static class OnboardingReset
     // Vault device dihapus, preferensi kembali default, inbox clipboard dikosongkan, dan log dibersihkan.
     public static async Task ResetAllAsync(AppController app, CancellationToken ct)
     {
-        Trace.Step("src/Pages/Onboarding/OnboardingReset.cs:13", "enter method");
         await Task.CompletedTask.ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
 

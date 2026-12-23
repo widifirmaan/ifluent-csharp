@@ -553,14 +553,24 @@ public sealed class DisplayMediaStreamSession : IAsyncDisposable
                 {
                     if (RtcpCodec.ParseFirstSenderReport(datagram.Payload) is { } sr)
                     {
-                        if (Volatile.Read(ref _theirSsrc) == 0) Volatile.Write(ref _theirSsrc, sr.Ssrc);
+                        if (Volatile.Read(ref _theirSsrc) == 0)
+                        {
+                            Volatile.Write(ref _theirSsrc, sr.Ssrc);
+                            // RequestKeyframeAsync is a no-op until the peer SSRC is known, so the
+                            // immediate request at stream start never reached the iPhone. Ask now.
+                            RequestKeyframeThrottled();
+                        }
                         Volatile.Write(ref _lastSrNtpMid, sr.NtpMiddle);
                     }
                     continue;
                 }
 
                 if (!RtpPacket.TryParse(datagram.Payload, out var rtp)) continue;
-                if (Volatile.Read(ref _theirSsrc) == 0) Volatile.Write(ref _theirSsrc, rtp.Ssrc);
+                if (Volatile.Read(ref _theirSsrc) == 0)
+                {
+                    Volatile.Write(ref _theirSsrc, rtp.Ssrc);
+                    RequestKeyframeThrottled();
+                }
                 if (Interlocked.CompareExchange(ref _hasBaseSeq, 1, 0) == 0)
                 {
                     _baseSeq = rtp.SequenceNumber;

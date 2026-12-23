@@ -13,12 +13,9 @@ public partial class SettingsPage
 {
     private void RefreshTailscaleUi()
     {
-        Trace.Step("src/Pages/Settings/RefreshTailscaleUi.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/RefreshTailscaleUi.cs:16", "check if");
         if (_app is null) return;
         var ts = _app.TailscaleStatus;
         BtnTailscaleLogin.IsEnabled = (ts?.IsLoggedIn != true) && !_tailscaleAuthBusy;
-        Trace.Step("src/Pages/Settings/RefreshTailscaleUi.cs:19", "check if");
         if (ts is null) return;
         _lastAppliedTailscale = ts;
 

@@ -21,7 +21,6 @@ public partial class OnboardingController
 
     public OnboardingController(AppController app, OnboardingPrompts prompts)
     {
-        Trace.Step("src/Pages/Onboarding/OnboardingController.cs:23", "enter method");
         _app = app;
         _prompts = prompts;
     }

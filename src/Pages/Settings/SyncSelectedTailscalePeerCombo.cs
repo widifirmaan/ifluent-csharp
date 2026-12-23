@@ -13,8 +13,6 @@ public partial class SettingsPage
 {
     private void SyncSelectedTailscalePeerCombo()
     {
-        Trace.Step("src/Pages/Settings/SyncSelectedTailscalePeerCombo.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/SyncSelectedTailscalePeerCombo.cs:16", "check if");
         if (_app is null) return;
         string? savedIp = _app.Preferences.Current.DefaultTailscaleIp;
         var match = !string.IsNullOrWhiteSpace(savedIp)
@@ -22,7 +20,6 @@ public partial class SettingsPage
             : null;
         if (!ReferenceEquals(TailscalePeerCombo.SelectedItem, match))
         {
-            Trace.Step("src/Pages/Settings/SyncSelectedTailscalePeerCombo.cs:22", "enter if");
             bool prev = _syncingUi;
             _syncingUi = true;
             try { TailscalePeerCombo.SelectedItem = match; }

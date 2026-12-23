@@ -49,7 +49,6 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
-        Trace.Step("src/MainWindow.xaml.cs:51", "enter method");
         InitializeComponent();
 
         SystemBackdrop = new MicaBackdrop();
@@ -84,7 +83,6 @@ public sealed partial class MainWindow : Window
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated)
             {
-                Trace.Step("src/MainWindow.xaml.cs:81", "enter if");
                 MirrorPage.CancelInputOnDeactivation();
             }
         };

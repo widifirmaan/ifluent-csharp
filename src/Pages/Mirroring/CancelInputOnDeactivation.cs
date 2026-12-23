@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     public void CancelInputOnDeactivation()
     {
-        Trace.Step("src/Pages/Mirroring/CancelInputOnDeactivation.cs:22", "enter method");
         bool hadPointer = _pointerDown;
         bool hadScroll = _scrollPlanner.IsActive || _scrollPlannerH.IsActive;
         _pointerDown = false;
@@ -29,7 +28,6 @@ public partial class MirroringPage
         try { TouchOverlay.ReleasePointerCaptures(); } catch { }
         if (hadPointer || hadScroll)
         {
-            Trace.Step("src/Pages/Mirroring/CancelInputOnDeactivation.cs:30", "enter if");
             _ = Mirror.ReleaseAllInputAsync(releaseTouch: hadPointer || hadScroll);
         }
     }

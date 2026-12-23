@@ -21,7 +21,6 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Jika attach pertama gagal, dicoba ulang sekali setelah 1.2 detik.
     private async Task AttachClipboardLocked(IphoneSession session, CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:23", "enter method");
         var server = new ClipboardServer(session, _clipboardBridge, _inboxWriter);
         server.SyncWarning += msg => _app.Log($"[Clipboard] {msg}");
         server.TransferProgressChanged += OnClipboardTransferProgressChanged;
@@ -29,32 +28,24 @@ public sealed partial class MirroringController : IAsyncDisposable
         _clipboard = server;
         try
         {
-            Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:30", "enter try");
-            Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:31", "before await");
             await server.StartAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:34", "enter catch");
             _app.Log($"[Clipboard] Initial pasteboard attach failed ({ex.Message}); scheduling automatic retry...");
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:39", "enter try");
-                    Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:40", "before await");
                     await Task.Delay(1200, _lifetimeCts.Token).ConfigureAwait(false);
                     if (ReferenceEquals(_session, session) && !_app.IsShuttingDown)
                     {
-                        Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:42", "enter if");
-                        Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:43", "before await");
                         await server.StartAsync(_lifetimeCts.Token).ConfigureAwait(false);
                         _app.Log("[Clipboard] Pasteboard service attached on retry.");
                     }
                 }
                 catch (Exception retryEx)
                 {
-                    Trace.Step("src/Pages/Mirroring/AttachClipboardLocked.cs:48", "enter catch");
                     _app.Log($"[Clipboard] Pasteboard service unavailable: {retryEx.Message}");
                 }
             }, _lifetimeCts.Token);

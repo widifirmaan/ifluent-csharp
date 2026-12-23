@@ -13,8 +13,6 @@ public partial class SettingsPage
 {
     public void OnShown()
     {
-        Trace.Step("src/Pages/Settings/OnShown.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/OnShown.cs:16", "check if");
         if (_app is null) return;
         _isVisible = true;
         _app.StateChanged += RefreshUi;

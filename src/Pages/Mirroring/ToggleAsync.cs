@@ -13,7 +13,6 @@ public partial class LockState
     // Jika tidak terkunci, iPhone dikunci lewat HID PowerLock dan layar langsung di-blur.
     public async Task ToggleAsync()
     {
-        Trace.Step("src/Pages/Mirroring/ToggleAsync.cs:15", "enter method");
         if (_hid() is not { } hid)
         {
             return;
@@ -21,18 +20,14 @@ public partial class LockState
         // Atomic single-flight guard: two quick UI clicks must not run two unlock sequences.
         if (Interlocked.CompareExchange(ref _unlockGate, 1, 0) != 0)
         {
-            Trace.Step("src/Pages/Mirroring/ToggleAsync.cs:22", "enter if");
             return;
         }
         try
         {
-            Trace.Step("src/Pages/Mirroring/ToggleAsync.cs:26", "enter try");
-            Trace.Step("src/Pages/Mirroring/ToggleAsync.cs:27", "before await");
             await ToggleCoreAsync(hid).ConfigureAwait(false);
         }
         finally
         {
-            Trace.Step("src/Pages/Mirroring/ToggleAsync.cs:30", "enter finally");
             Volatile.Write(ref _unlockGate, 0);
         }
     }

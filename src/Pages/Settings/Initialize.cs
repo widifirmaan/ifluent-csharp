@@ -13,7 +13,6 @@ public partial class SettingsPage
 {
     public void Initialize(AppController app, MainWindow host)
     {
-        Trace.Step("src/Pages/Settings/Initialize.cs:15", "enter method");
         _app = app;
         _host = host;
         LogListView.ItemsSource = app.Logs.Lines;

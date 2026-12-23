@@ -21,16 +21,13 @@ public partial class MainWindow
 {
     private void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        Trace.Step("src/AppWindow_Closing.cs:23", "enter method");
         if (_allowImmediateClose || _exitRequested)
         {
-            Trace.Step("src/AppWindow_Closing.cs:25", "enter if");
             return;
         }
 
         // Close button minimizes to tray: stop mirror, hide window, keep notifications alive.
         args.Cancel = true;
-        Trace.Step("src/AppWindow_Closing.cs:31", "check if");
         if (_hideToTrayInProgress) return;
         _ = HideToTrayAsync();
     }

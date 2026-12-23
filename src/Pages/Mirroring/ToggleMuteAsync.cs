@@ -20,12 +20,9 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Proses ini membalik silent switch iPhone (HID Mute) dan menyimpan status di memori.
     public async Task ToggleMuteAsync()
     {
-        Trace.Step("src/Pages/Mirroring/ToggleMuteAsync.cs:22", "enter method");
         if (Volatile.Read(ref _hid) is not { } hid) return;
         try
         {
-            Trace.Step("src/Pages/Mirroring/ToggleMuteAsync.cs:25", "enter try");
-            Trace.Step("src/Pages/Mirroring/ToggleMuteAsync.cs:26", "before await");
             if (_isIphoneSilent)
             {
                 await UnmuteIphoneAsync(hid, _lifetimeCts.Token).ConfigureAwait(false);
@@ -40,7 +37,6 @@ public sealed partial class MirroringController : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/ToggleMuteAsync.cs:31", "enter catch");
             _app.Log($"[HID] Mute toggle failed: {ex.Message}");
         }
         RaiseStateChanged();

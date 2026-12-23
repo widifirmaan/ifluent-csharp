@@ -9,17 +9,14 @@ public partial class MainWindow
 {
     private void RootNav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        Trace.Step("src/RootNav_SelectionChanged.cs:23", "enter method");
         if (args.IsSettingsSelected)
         {
-            Trace.Step("src/RootNav_SelectionChanged.cs:25", "enter if");
             ShowPage(showMirror: false, showSettings: true);
             return;
         }
 
         if (args.SelectedItemContainer is NavigationViewItem item && item.Tag is string tag)
         {
-            Trace.Step("src/RootNav_SelectionChanged.cs:31", "enter if");
             ShowPage(showMirror: tag == "mirror", showSettings: false);
         }
     }

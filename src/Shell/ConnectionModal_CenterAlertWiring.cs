@@ -21,13 +21,11 @@ public partial class MainWindow
 {
     private void ConnectionModal_CenterAlertWiring()
     {
-        Trace.Step("src/ConnectionModal_CenterAlertWiring.cs:23", "enter method");
         CenterAlertModal.PrimaryClicked += (_, _) => DismissOrAdvanceCenterAlert();
         CenterAlertModal.SecondaryClicked += (_, _) =>
         {
             if (!string.IsNullOrEmpty(_pendingBannerActionUrl))
             {
-                Trace.Step("src/ConnectionModal_CenterAlertWiring.cs:28", "enter if");
                 LaunchUrl(_pendingBannerActionUrl);
             }
         };

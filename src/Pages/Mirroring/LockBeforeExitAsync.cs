@@ -7,7 +7,6 @@ public sealed partial class MirroringController
     // Jika HID tidak tersedia, tidak ada yang dilakukan.
     public async Task LockBeforeExitAsync()
     {
-        Trace.Step("src/Pages/Mirroring/LockBeforeExitAsync.cs:10", "enter method");
         if (Volatile.Read(ref _hid) is not { } hid)
         {
             return;

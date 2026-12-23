@@ -13,15 +13,12 @@ public partial class SettingsPage
 {
     private async void RailSwitchWifiBtn_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Settings/RailSwitchWifiBtn_Click.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/RailSwitchWifiBtn_Click.cs:16", "check if");
         if (_app is null) return;
         _host?.ShowMirrorPage();
         string? udid = _app.Mirror.CurrentDevice?.Udid
             ?? _app.SavedDevices.FirstOrDefault(d => d.HasRemotePairing)?.Udid;
         if (udid is not null)
         {
-            Trace.Step("src/Pages/Settings/RailSwitchWifiBtn_Click.cs:21", "enter if");
             try { await _app.Mirror.ConnectWifiManualAsync(udid); }
             catch (Exception ex) { _app.RaiseBanner($"Wi-Fi connect failed: {ex.Message}", BannerKind.Warning); }
         }

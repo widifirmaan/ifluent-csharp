@@ -10,8 +10,6 @@ public partial class ClipboardServer
 {
     private async Task<IphoneContent?> ExtractIphoneContentAsync(PasteboardSnapshot snapshot, CancellationToken ct)
     {
-        Trace.Step("src/ExtractIphoneContentAsync.cs:12", "enter method");
-        Trace.Step("src/ExtractIphoneContentAsync.cs:13", "check if");
         if (snapshot.Items.Count == 0) return null;
         var primary = snapshot.Items[0];
         var fileName = PasteboardUtis.ExtractItemFilename(primary);
@@ -19,7 +17,6 @@ public partial class ClipboardServer
 
         if (fileUti is not null && (!string.IsNullOrEmpty(fileName) || !PasteboardUtis.IsImageUti(fileUti)))
         {
-            Trace.Step("src/ExtractIphoneContentAsync.cs:19", "enter if");
             byte[]? bytes = await ResolveBytesAsync(primary, fileUti, fileName ?? fileUti, ct).ConfigureAwait(false);
             if (bytes is { Length: > 0 })
             {
@@ -30,7 +27,6 @@ public partial class ClipboardServer
         string? imageUti = FindBestImageUti(primary);
         if (imageUti is not null)
         {
-            Trace.Step("src/ExtractIphoneContentAsync.cs:29", "enter if");
             byte[]? bytes = await ResolveBytesAsync(primary, imageUti, fileName ?? "iPhone image", ct).ConfigureAwait(false);
             if (bytes is { Length: > 0 })
             {
@@ -45,7 +41,6 @@ public partial class ClipboardServer
         }
         if (!string.IsNullOrEmpty(text))
         {
-            Trace.Step("src/ExtractIphoneContentAsync.cs:43", "enter if");
             return new IphoneContent(ClipboardContentKind.Text, Encoding.UTF8.GetBytes(text), PasteboardUtis.Utf8PlainText, null);
         }
         return null;

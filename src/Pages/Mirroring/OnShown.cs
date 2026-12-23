@@ -21,10 +21,8 @@ public partial class MirroringPage
     // Called by the shell when the page becomes visible again.
     public void OnShown()
     {
-        Trace.Step("src/Pages/Mirroring/OnShown.cs:23", "enter method");
         if (Mirror.Presenter.CurrentVideoSize.Width > 0)
         {
-            Trace.Step("src/Pages/Mirroring/OnShown.cs:25", "enter if");
             _reanchorVerifyBudget = 2;
             Host.FitWindowToVideoAspect();
         }

@@ -13,8 +13,6 @@ public partial class SettingsPage
 {
     public void OnHidden()
     {
-        Trace.Step("src/Pages/Settings/OnHidden.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/OnHidden.cs:16", "check if");
         if (_app is null) return;
         _isVisible = false;
         _app.StateChanged -= RefreshUi;

@@ -12,23 +12,19 @@ public partial class OnboardingController
 {
     private async Task RunWorkflowAsync(uint initialUsbDeviceId, string udid, CancellationTokenSource flowCts)
     {
-        Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:18", "enter method");
         CancellationToken flowToken = flowCts.Token;
 
         try
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:23", "enter try");
             await _app.Mirror.TeardownForOnboardingAsync(flowToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:27", "enter catch");
             CleanupFlow(flowCts);
             return;
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:33", "enter catch");
             _app.Log($"[USB Setup] Teardown before setup failed: {ex.Message}");
             CleanupFlow(flowCts);
             return;
@@ -36,7 +32,6 @@ public partial class OnboardingController
 
         try
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:41", "enter try");
             _app.Mirror.SetExternalStatus(ConnectionPhase.UsbDetected, "USB iPhone detected. Waiting for Trust on iPhone...", 5);
 
             // Start waiting for the iPhone Trust prompt in parallel; the dialog's Yes button stays
@@ -46,7 +41,6 @@ public partial class OnboardingController
             bool confirmed = await _prompts.ConfirmResetAsync(udid, trustTask, flowToken).ConfigureAwait(false);
             if (!confirmed)
             {
-                Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:46", "enter if");
                 lock (_sync)
                 {
                     if (string.Equals(_activeUsbUdid, udid, StringComparison.OrdinalIgnoreCase))
@@ -87,11 +81,9 @@ public partial class OnboardingController
             // Step 4: USB provisioning (Wi-Fi path) with Retry on user-action failures.
             while (!flowToken.IsCancellationRequested)
             {
-                Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:67", "enter while");
                 uint? currentUsbId = await ResolveActiveUsbDeviceIdAsync(udid, initialUsbDeviceId, flowToken).ConfigureAwait(false);
                 if (currentUsbId is null)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:70", "enter if");
                     flowToken.ThrowIfCancellationRequested();
                     _app.Mirror.SetExternalStatus(ConnectionPhase.Error,
                         "USB disconnected during pairing setup. Plug your iPhone back into USB to restart from the beginning.", 0);
@@ -107,7 +99,6 @@ public partial class OnboardingController
                 var flow = new PairingFlow(_app.Vault, progress: progress);
                 try
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:83", "enter try");
                     var paired = await flow.RunUsbPairingAsync(currentUsbId.Value, udid, flowToken).ConfigureAwait(false);
 
                     deviceName = paired.Name;
@@ -115,58 +106,49 @@ public partial class OnboardingController
                     string? wifiIp = await Pages.Mirroring.WifiIpDetector.TryDetectAsync(_app.Vault, udid, flowToken).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(wifiIp))
                     {
-                        Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:102", "enter if");
                         _app.Vault.UpdateLastWifiEndpoint(udid, wifiIp, 0);
                     }
                     break;
                 }
                 catch (ActionRequiredException stepEx)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:108", "enter catch");
                     stepFailure = stepEx;
                 }
                 catch (OperationCanceledException)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:112", "enter catch");
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:116", "enter catch");
                     unexpectedFailure = ex;
                 }
 
                 if (flowToken.IsCancellationRequested ||
                     await ResolveActiveUsbDeviceIdAsync(udid, null, flowToken).ConfigureAwait(false) is null)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:122", "enter if");
                     flowToken.ThrowIfCancellationRequested();
                     return;
                 }
 
                 if (stepFailure is not null)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:128", "enter if");
                     _app.Log($"[USB Setup Action] {stepFailure.Title}: {stepFailure.UserMessage}");
                     _app.Mirror.SetExternalStatus(ConnectionPhase.Error, stepFailure.UserMessage, 0);
                     bool retry = await PromptRetrySafeAsync(stepFailure.Title, stepFailure.UserMessage, flowToken).ConfigureAwait(false);
                     if (!retry)
                     {
-                        Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:133", "enter if");
                         AbortToIdle();
                         return;
                     }
                 }
                 else if (unexpectedFailure is not null)
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:139", "enter else if");
                     string msg = $"USB setup hit an unexpected error: {unexpectedFailure.Message}. Unlock your iPhone on USB and click Retry.";
                     _app.Log($"[USB Error] {unexpectedFailure}");
                     _app.Mirror.SetExternalStatus(ConnectionPhase.Error, msg, 0);
                     bool retry = await PromptRetrySafeAsync("USB Setup Error", msg, flowToken).ConfigureAwait(false);
                     if (!retry)
                     {
-                        Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:145", "enter if");
                         AbortToIdle();
                         return;
                     }
@@ -180,17 +162,14 @@ public partial class OnboardingController
                 await ResolveActiveUsbDeviceIdAsync(udid, null, flowToken).ConfigureAwait(false) is not null;
             if (!stillPlugged)
             {
-                Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:179", "enter if");
                 flowToken.ThrowIfCancellationRequested();
                 return;
             }
 
             lock (_sync)
             {
-                Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:185", "enter lock");
                 if (_activeUsbDeviceId is null || !string.Equals(_activeUsbUdid, udid, StringComparison.OrdinalIgnoreCase))
                 {
-                    Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:187", "enter if");
                     return;
                 }
                 _usbReadyForUnplugWifi = true;
@@ -202,16 +181,13 @@ public partial class OnboardingController
         }
         catch (OperationCanceledException)
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:198", "enter catch");
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:202", "enter catch");
             _app.Log($"[USB Setup] Failed: {ex.Message}");
         }
         finally
         {
-            Trace.Step("src/Pages/Onboarding/RunWorkflowAsync.cs:207", "enter finally");
             CleanupFlow(flowCts);
         }
     }

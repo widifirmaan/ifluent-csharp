@@ -13,7 +13,6 @@ public sealed partial class PairingFlow
 {
     private async Task MountPersonalizedDdiAsync(UsbDevice device, CancellationToken ct)
     {
-        Trace.Step("src/MountPersonalizedDdiAsync.cs:15", "enter method");
         // Proses ini membuka mobile_image_mounter lalu mengecek apakah image "Personalized" sudah terpasang.
         // Jika belum, DDI diunduh/dicari di cache, lalu tiga file (Image.dmg, trustcache, BuildManifest) dibaca
         // dan di-mount dengan ECID iPhone. Jika gagal, error diteruskan ke pemanggil tunnel.
@@ -29,7 +28,6 @@ public sealed partial class PairingFlow
         using var mounter = new MobileImageMounterClient(initialStream);
         if (await mounter.IsImageMountedAsync("Personalized", ct).ConfigureAwait(false))
         {
-            Trace.Step("src/MountPersonalizedDdiAsync.cs:30", "enter if");
             return;
         }
 
@@ -42,7 +40,6 @@ public sealed partial class PairingFlow
         byte[] manifest = await File.ReadAllBytesAsync(Path.Combine(ddiDir, "BuildManifest.plist"), ct).ConfigureAwait(false);
 
         Report(PairingStep.DeveloperDiskImage, 78, "Mounting Personalized Developer Disk Image...");
-        Trace.Step("src/MountPersonalizedDdiAsync.cs:43", "before await");
         await mounter.MountPersonalizedAsync(OpenMounterAsync, image, trustcache, manifest, device.Info.Ecid, ct).ConfigureAwait(false);
     }
 }

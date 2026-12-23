@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     private void FocusStageIfConnected()
     {
-        Trace.Step("src/Pages/Mirroring/FocusStageIfConnected.cs:22", "enter method");
         if (Mirror.IsConnected && Visibility == Visibility.Visible)
         {
-            Trace.Step("src/Pages/Mirroring/FocusStageIfConnected.cs:24", "enter if");
             TouchOverlay.Focus(FocusState.Programmatic);
         }
     }

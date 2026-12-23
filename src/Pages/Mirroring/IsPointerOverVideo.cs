@@ -21,13 +21,11 @@ public partial class MirroringPage
     // True when the pointer is over the letterboxed video, not the black bars.
     private bool IsPointerOverVideo(PointerPoint pt)
     {
-        Trace.Step("src/Pages/Mirroring/IsPointerOverVideo.cs:23", "enter method");
         double panelW = TouchOverlay.ActualWidth;
         double panelH = TouchOverlay.ActualHeight;
         if (panelW < 1 || panelH < 1 ||
             !TryGetVideoFitRect(panelW, panelH, out double fitLeft, out double fitTop, out double fitW, out double fitH))
         {
-            Trace.Step("src/Pages/Mirroring/IsPointerOverVideo.cs:28", "enter if");
             return false;
         }
         double x = pt.Position.X;

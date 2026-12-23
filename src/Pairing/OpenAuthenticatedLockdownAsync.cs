@@ -14,7 +14,6 @@ public sealed partial class PairingFlow
         uint usbDeviceId, string udid, string buid, PairingRecord record, bool fromCache,
         CancellationToken ct)
     {
-        Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:16", "enter method");
         // Proses ini membuka port 62078 dan memanggil StartSession dengan pairing record.
         // Jika berhasil, sesi Lockdown siap dipakai untuk GetValue / StartService.
         // Jika record dari cache ditolak (stale), record dihapus lalu pairing ulang lewat Trust.
@@ -24,24 +23,19 @@ public sealed partial class PairingFlow
         LockdownClient? lockdown = null;
         try
         {
-            Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:25", "enter try");
             stream = await OpenUsbPortAsync(usbDeviceId, LockdownClient.LockdownPort, ct).ConfigureAwait(false);
             lockdown = new LockdownClient(stream);
-            Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:28", "before await");
             await lockdown.StartSessionAsync(record, ct).ConfigureAwait(false);
             return (stream, lockdown, record);
         }
         catch (Exception ex) when (fromCache && IsStalePairingError(ex))
         {
-            Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:32", "enter catch");
             // Record lama tidak lagi dipercaya iPhone: tutup koneksi lalu repair pairing.
             await DisposeQuietlyAsync(lockdown, stream).ConfigureAwait(false);
             return await RepairPairingAsync(usbDeviceId, udid, buid, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not ActionRequiredException)
         {
-            Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:38", "enter catch");
-            Trace.Step("src/OpenAuthenticatedLockdownAsync.cs:39", "before await");
             await DisposeQuietlyAsync(lockdown, stream).ConfigureAwait(false);
             throw new ActionRequiredException(
                 "Authorize PC on iPhone",

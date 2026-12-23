@@ -22,12 +22,9 @@ public partial class MainWindow
     // Places the window flush to the right edge of the work area at full height; width follows the video aspect.
     public void AnchorWindowRightFullHeight()
     {
-        Trace.Step("src/AnchorWindowRightFullHeight.cs:24", "enter method");
         try
         {
-            Trace.Step("src/AnchorWindowRightFullHeight.cs:26", "enter try");
             var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-            Trace.Step("src/AnchorWindowRightFullHeight.cs:28", "check if");
             if (work.Width <= 0 || work.Height <= 0) return;
 
             var panel = MirrorPage.Panel;
@@ -45,13 +42,11 @@ public partial class MainWindow
                 outer.Width > 0 &&
                 outer.Height > 0)
             {
-                Trace.Step("src/AnchorWindowRightFullHeight.cs:44", "enter if");
                 overheadPxW = Math.Max(0, outer.Width - (panel.ActualWidth * scale));
                 overheadPxH = Math.Max(0, outer.Height - (panel.ActualHeight * scale));
             }
             else
             {
-                Trace.Step("src/AnchorWindowRightFullHeight.cs:49", "enter else");
                 var client = AppWindow.ClientSize;
                 int frameW = (outer.Width > 0 && client.Width > 0 && outer.Width >= client.Width)
                     ? outer.Width - client.Width
@@ -76,7 +71,6 @@ public partial class MainWindow
             double panelPxW = panelPxH * aspect;
             if (panelPxW > maxPanelPxW)
             {
-                Trace.Step("src/AnchorWindowRightFullHeight.cs:73", "enter if");
                 panelPxW = maxPanelPxW;
                 panelPxH = panelPxW / aspect;
             }
@@ -89,7 +83,6 @@ public partial class MainWindow
         }
         catch
         {
-            Trace.Step("src/AnchorWindowRightFullHeight.cs:85", "enter catch");
         }
     }
 }

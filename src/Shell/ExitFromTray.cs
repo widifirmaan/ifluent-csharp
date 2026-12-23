@@ -21,7 +21,6 @@ public partial class MainWindow
 {
     private async void ExitFromTray()
     {
-        Trace.Step("src/ExitFromTray.cs:23", "enter method");
         _exitRequested = true;
         _tray?.RemoveTrayIcon();
         try
@@ -31,7 +30,6 @@ public partial class MainWindow
         }
         catch
         {
-            Trace.Step("src/ExitFromTray.cs:29", "lock before exit failed");
         }
         _allowImmediateClose = true;
         Close();

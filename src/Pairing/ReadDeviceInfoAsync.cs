@@ -12,7 +12,6 @@ public sealed partial class PairingFlow
 {
     private async Task<UsbDeviceInfo> ReadDeviceInfoAsync(LockdownClient lockdown, CancellationToken ct)
     {
-        Trace.Step("src/ReadDeviceInfoAsync.cs:14", "enter method");
         // Proses ini membaca key DeviceName, ProductType, ProductVersion, dan UniqueChipID.
         // Jika salah satu key tidak ada, dipakai nilai default (misal "iPhone" / "18.0" / 0).
         Report(PairingStep.DeviceInfo, 20, "Reading iPhone details...");

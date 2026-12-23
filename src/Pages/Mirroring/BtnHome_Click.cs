@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private void BtnHome_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/BtnHome_Click.cs:22", "enter method");
         FocusStageIfConnected();
         _ = Mirror.GoHomeAsync();
     }

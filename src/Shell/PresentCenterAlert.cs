@@ -21,7 +21,6 @@ public partial class MainWindow
 {
     private void PresentCenterAlert(string message, BannerKind kind)
     {
-        Trace.Step("src/PresentCenterAlert.cs:23", "enter method");
         _currentAlertKind = kind;
         _currentAlertIsConnectionNotice =
             message.Contains("Lost connection", StringComparison.OrdinalIgnoreCase) ||
@@ -31,28 +30,24 @@ public partial class MainWindow
 
         if (kind == BannerKind.Error)
         {
-            Trace.Step("src/PresentCenterAlert.cs:32", "enter if");
             CenterAlertModal.Title = "Connection Error";
             CenterAlertModal.Glyph = "\uEA39";
             CenterAlertModal.GlyphBrush = AlertErrorBrush;
         }
         else if (message.Contains("Lost connection", StringComparison.OrdinalIgnoreCase))
         {
-            Trace.Step("src/PresentCenterAlert.cs:38", "enter else if");
             CenterAlertModal.Title = "Connection Lost";
             CenterAlertModal.Glyph = "\uE7BA";
             CenterAlertModal.GlyphBrush = AlertWarnBrush;
         }
         else if (message.Contains("Could not connect", StringComparison.OrdinalIgnoreCase))
         {
-            Trace.Step("src/PresentCenterAlert.cs:44", "enter else if");
             CenterAlertModal.Title = "Unable to Connect";
             CenterAlertModal.Glyph = "\uE7BA";
             CenterAlertModal.GlyphBrush = AlertWarnBrush;
         }
         else
         {
-            Trace.Step("src/PresentCenterAlert.cs:50", "enter else");
             CenterAlertModal.Title = "Alert";
             CenterAlertModal.Glyph = "\uE7BA";
             CenterAlertModal.GlyphBrush = AlertWarnBrush;
@@ -62,21 +57,18 @@ public partial class MainWindow
         _pendingBannerActionUrl = null;
         if (message.Contains("usbmuxd", StringComparison.OrdinalIgnoreCase))
         {
-            Trace.Step("src/PresentCenterAlert.cs:59", "enter if");
             CenterAlertModal.SecondaryText = "Get Apple Devices";
             _pendingBannerActionUrl = "https://apps.microsoft.com/detail/9np83lwlpz9k";
             CenterAlertModal.ShowSecondary = true;
         }
         else if (message.Contains("HEVC", StringComparison.OrdinalIgnoreCase))
         {
-            Trace.Step("src/PresentCenterAlert.cs:65", "enter else if");
             CenterAlertModal.SecondaryText = "Get HEVC Extension";
             _pendingBannerActionUrl = "ms-windows-store://pdp/?ProductId=9n4wgh0z6vhq";
             CenterAlertModal.ShowSecondary = true;
         }
         else
         {
-            Trace.Step("src/PresentCenterAlert.cs:71", "enter else");
             CenterAlertModal.ShowSecondary = false;
         }
 

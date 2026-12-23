@@ -8,22 +8,17 @@ public sealed partial class IphoneSession
 {
     public async Task RefreshRsdAsync(CancellationToken ct = default)
     {
-        Trace.Step("src/RefreshRsdAsync.cs:10", "enter method");
         if (Tunnel.Info.ServerRsdPort == 0)
         {
-            Trace.Step("src/RefreshRsdAsync.cs:12", "enter if");
             return;
         }
 
-        Trace.Step("src/RefreshRsdAsync.cs:16", "before await");
         await _rsdRefreshLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Trace.Step("src/RefreshRsdAsync.cs:18", "enter try");
             long now = Environment.TickCount64;
             if (_lastRsdRefreshTickMs > 0 && now - _lastRsdRefreshTickMs < 800)
             {
-                Trace.Step("src/RefreshRsdAsync.cs:21", "enter if");
                 return;
             }
 
@@ -36,7 +31,6 @@ public sealed partial class IphoneSession
         }
         finally
         {
-            Trace.Step("src/RefreshRsdAsync.cs:33", "enter finally");
             try { _rsdRefreshLock.Release(); } catch (ObjectDisposedException) { }
         }
     }

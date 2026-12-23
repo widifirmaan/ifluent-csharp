@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     private void TouchOverlay_PointerExited(object sender, PointerRoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/TouchOverlay_PointerExited.cs:22", "enter method");
         if (_pointerDown && !e.GetCurrentPoint(TouchOverlay).Properties.IsLeftButtonPressed)
         {
-            Trace.Step("src/Pages/Mirroring/TouchOverlay_PointerExited.cs:24", "enter if");
             EndPointerTouch(e);
         }
     }

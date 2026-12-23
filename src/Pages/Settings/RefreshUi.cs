@@ -14,8 +14,6 @@ public partial class SettingsPage
     // Proses ini menyinkronkan kartu Active Session, telemetry, dan log dengan state controller.
     private void RefreshUi()
     {
-        Trace.Step("src/Pages/Settings/RefreshUi.cs:16", "enter method");
-        Trace.Step("src/Pages/Settings/RefreshUi.cs:17", "check if");
         if (_app is null) return;
         var mirror = _app.Mirror;
         var dev = mirror.CurrentDevice;
@@ -28,7 +26,6 @@ public partial class SettingsPage
         SessionEmptyText.Visibility = hasPairedDevice ? Visibility.Collapsed : Visibility.Visible;
         if (primaryDevice is not null)
         {
-            Trace.Step("src/Pages/Settings/RefreshUi.cs:28", "enter if");
             SessionModelEndpointText.Text = $"{primaryDevice.Model} • {primaryDevice.WifiEndpoint} • {primaryDevice.TailscaleEndpoint}";
             SessionPinStatusText.Text = primaryDevice.PinStatus;
             SessionUdidText.Text = primaryDevice.Udid;
@@ -53,13 +50,11 @@ public partial class SettingsPage
 
         if (dev is null)
         {
-            Trace.Step("src/Pages/Settings/RefreshUi.cs:52", "enter if");
             RailStatsText.Text = string.Empty;
             RailStatsText.Visibility = Visibility.Collapsed;
         }
         else
         {
-            Trace.Step("src/Pages/Settings/RefreshUi.cs:57", "enter else");
             RailStatsText.Text = dev.Transport switch
             {
                 IphoneFluent.AppleProtocol.ConnectionTransportKind.Tailscale => $"Tailscale {dev.WifiIp ?? ""}".Trim(),
@@ -71,7 +66,6 @@ public partial class SettingsPage
 
         if (!ReferenceEquals(_lastAppliedTailscale, _app.TailscaleStatus))
         {
-            Trace.Step("src/Pages/Settings/RefreshUi.cs:68", "enter if");
             RefreshTailscaleUi();
         }
     }

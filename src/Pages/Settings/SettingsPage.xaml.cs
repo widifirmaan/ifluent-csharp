@@ -32,7 +32,6 @@ public sealed partial class SettingsPage : UserControl
 
     public SettingsPage()
     {
-        Trace.Step("src/Pages/Settings/SettingsPage.xaml.cs:34", "enter method");
         InitializeComponent();
     }
 }

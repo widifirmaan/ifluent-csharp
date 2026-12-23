@@ -20,12 +20,10 @@ public partial class MirroringPage
 {
     private bool TryMapPointerToNormalized(PointerPoint pt, out double normX, out double normY)
     {
-        Trace.Step("src/Pages/Mirroring/TryMapPointerToNormalized.cs:22", "enter method");
         double panelW = TouchOverlay.ActualWidth;
         double panelH = TouchOverlay.ActualHeight;
         if (panelW < 1 || panelH < 1 || !TryGetVideoFitRect(panelW, panelH, out double fitLeft, out double fitTop, out double fitW, out double fitH))
         {
-            Trace.Step("src/Pages/Mirroring/TryMapPointerToNormalized.cs:26", "enter if");
             normX = 0.5;
             normY = 0.5;
             return false;

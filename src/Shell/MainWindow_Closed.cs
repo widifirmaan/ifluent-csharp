@@ -21,7 +21,6 @@ public partial class MainWindow
 {
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
-        Trace.Step("src/MainWindow_Closed.cs:23", "enter method");
         _closingStarted = true;
         Controller.StateChanged -= RefreshShellUi;
         Controller.BannerNotification -= ShowBanner;

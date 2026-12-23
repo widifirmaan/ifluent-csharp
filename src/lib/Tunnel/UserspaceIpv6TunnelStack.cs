@@ -66,6 +66,9 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
     private readonly ConcurrentDictionary<ushort, TunnelUdpSocket> _udpSockets = new();
     private int _ephemeralPort = 49152;
     private int _disposed;
+    private volatile bool _pumpFailed;
+
+    public bool IsClosed => Volatile.Read(ref _disposed) != 0 || _pumpFailed;
 
     public UserspaceIpv6TunnelStack(CdTunnel tunnel)
     {
@@ -73,9 +76,12 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         _hostIpBytes = ParseIpv6(tunnel.Info.ClientAddress);
         _peerIpBytes = ParseIpv6(tunnel.Info.ServerAddress);
         // Upstream userspace_tunnel.py: INTERFACE_MTU = 16000; BASE_MSS_SEED = 1400 (host->device
-        // segments start at MTU-60 and never exceed the interface MTU).
-        ushort effectiveMtu = (ushort)Math.Min((int)tunnel.Info.Mtu, 16000);
-        _mss = (ushort)Math.Clamp(effectiveMtu - 60, 1220, 14000);
+        // segments start at MTU-60 and never exceed the interface MTU). The CDTunnel reports its
+        // own MTU, but the iPhone forwarder is read-boundary-sensitive and drops oversized packets
+        // under load (pmd-pytcp PLPMTUD starts at 1340 payload and only grows after ACKed probes),
+        // so the safe seed is 1400 - 60 = 1340 rather than the full reported MTU.
+        ushort effectiveMtu = (ushort)Math.Min((int)tunnel.Info.Mtu, 1400);
+        _mss = (ushort)Math.Clamp(effectiveMtu - 60, 1220, 1340);
         _pumpTask = Task.Run(() => PumpAsync(_pumpCts.Token));
     }
 
@@ -248,6 +254,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         }
         catch (Exception ex)
         {
+            _pumpFailed = true;
             foreach (var s in _tcpStreams.Values)
             {
                 s.Fail(ex);

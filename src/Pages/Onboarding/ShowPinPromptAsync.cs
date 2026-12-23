@@ -17,7 +17,6 @@ public static partial class OnboardingDialogs
         bool existingNoPin = false,
         CancellationToken ct = default)
     {
-        Trace.Step("src/Pages/Onboarding/ShowPinPromptAsync.cs:19", "enter method");
         ct.ThrowIfCancellationRequested();
 
         var pinBox = new PasswordBox
@@ -74,12 +73,10 @@ public static partial class OnboardingDialogs
 
         dialog.Closing += (_, args) =>
         {
-            Trace.Step("src/Pages/Onboarding/ShowPinPromptAsync.cs:92", "check if");
             if (args.Result != ContentDialogResult.Primary) return;
             bool noPin = noPinCheck.IsChecked == true;
             if (!noPin && string.IsNullOrWhiteSpace(pinBox.Password))
             {
-                Trace.Step("src/Pages/Onboarding/ShowPinPromptAsync.cs:95", "enter if");
                 validationText.Text = "Enter a passcode PIN, or check \"This iPhone has no passcode\".";
                 validationText.Visibility = Visibility.Visible;
                 args.Cancel = true;
@@ -89,7 +86,6 @@ public static partial class OnboardingDialogs
         ContentDialogResult res = await ShowWithCancelAsync(dialog, ct);
         if (res == ContentDialogResult.Primary)
         {
-            Trace.Step("src/Pages/Onboarding/ShowPinPromptAsync.cs:104", "enter if");
             bool noPin = noPinCheck.IsChecked == true;
             string? pin = noPin ? null : pinBox.Password.Trim();
             return new PinPromptResult(true, pin, noPin);

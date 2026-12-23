@@ -13,7 +13,6 @@ public static partial class OnboardingDialogs
     public static async Task<bool> ShowResetConfirmationAsync(
         XamlRoot xamlRoot, string udid, Task<bool> trustTask, CancellationToken ct = default)
     {
-        Trace.Step("src/Pages/Onboarding/ShowResetConfirmationAsync.cs:12", "enter method");
         ct.ThrowIfCancellationRequested();
         var text = new TextBlock
         {

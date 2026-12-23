@@ -21,7 +21,6 @@ public partial class MainWindow
 {
     private static void LaunchUrl(string url)
     {
-        Trace.Step("src/LaunchUrl.cs:23", "enter method");
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 }

@@ -19,11 +19,8 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void OnClipboardTransferProgressChanged(ClipboardTransferProgress p)
     {
-        Trace.Step("src/Pages/Mirroring/OnClipboardTransferProgressChanged.cs:21", "enter method");
         if (!p.IsActive || p.TotalBytes <= 0)
         {
-            Trace.Step("src/Pages/Mirroring/OnClipboardTransferProgressChanged.cs:23", "enter if");
-            Trace.Step("src/Pages/Mirroring/OnClipboardTransferProgressChanged.cs:24", "check if");
             if (!_isClipboardTransferActive) return;
             _isClipboardTransferActive = false;
             _clipboardTransferTitle = string.Empty;

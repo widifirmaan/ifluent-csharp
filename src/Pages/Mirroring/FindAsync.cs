@@ -21,7 +21,6 @@ public static partial class LocalWifiConnection
         Action<int, string>? onProgress,
         CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/FindAsync.cs:23", "enter method");
         onProgress?.Invoke(15, "Searching via Wi-Fi Lokal (mDNS)...");
         using var lanWinCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
@@ -34,22 +33,18 @@ public static partial class LocalWifiConnection
         var pending = new List<Task<MdnsDiscoveredEndpoint?>> { mdnsTask };
         if (hintOnSameSubnet)
         {
-            Trace.Step("src/Pages/Mirroring/FindAsync.cs:35", "enter if");
             pending.Add(directHintTask);
         }
 
         try
         {
-            Trace.Step("src/Pages/Mirroring/FindAsync.cs:40", "enter try");
             while (pending.Count > 0)
             {
-                Trace.Step("src/Pages/Mirroring/FindAsync.cs:42", "enter while");
                 Task<MdnsDiscoveredEndpoint?> done = await Task.WhenAny(pending).ConfigureAwait(false);
                 pending.Remove(done);
                 MdnsDiscoveredEndpoint? found = await done.ConfigureAwait(false);
                 if (found is not null)
                 {
-                    Trace.Step("src/Pages/Mirroring/FindAsync.cs:47", "enter if");
                     return found;
                 }
             }
@@ -57,7 +52,6 @@ public static partial class LocalWifiConnection
         }
         finally
         {
-            Trace.Step("src/Pages/Mirroring/FindAsync.cs:54", "enter finally");
             lanWinCts.Cancel();
         }
     }

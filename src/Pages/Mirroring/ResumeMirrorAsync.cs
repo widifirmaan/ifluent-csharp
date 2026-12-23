@@ -20,27 +20,21 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Proses ini dipanggil saat tray icon "Show" diklik: jika belum tersambung, konek ulang ke device tersimpan.
     public async Task ResumeMirrorAsync()
     {
-        Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:22", "enter method");
         if (_app.IsShuttingDown || _session is not null)
         {
-            Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:24", "enter if");
             return;
         }
         var saved = _vault.ListDevices().FirstOrDefault(d => d.RemotePairingIdentity is not null);
         if (saved is null)
         {
-            Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:29", "enter if");
             return;
         }
         try
         {
-            Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:34", "enter try");
-            Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:35", "before await");
             await ConnectWifiRecordAsync(saved, maxAttempts: 1).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/ResumeMirrorAsync.cs:38", "enter catch");
             _app.Log($"[Session] Resume mirror failed: {ex.Message}");
         }
     }

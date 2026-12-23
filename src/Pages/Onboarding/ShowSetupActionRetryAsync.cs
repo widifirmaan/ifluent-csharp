@@ -11,7 +11,6 @@ public static partial class OnboardingDialogs
     public static async Task<bool> ShowSetupActionRetryAsync(
         XamlRoot xamlRoot, string actionTitle, string instructions, CancellationToken ct = default)
     {
-        Trace.Step("src/Pages/Onboarding/ShowSetupActionRetryAsync.cs:13", "enter method");
         ct.ThrowIfCancellationRequested();
         var body = new TextBlock
         {

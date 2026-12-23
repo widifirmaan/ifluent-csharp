@@ -10,20 +10,16 @@ public partial class LockState
 {
     private async Task<T> SafeHidAsync<T>(Func<Task<T>> action)
     {
-        Trace.Step("src/Pages/Mirroring/LockState_SafeHidAsyncT.cs:12", "enter method");
         try
         {
-            Trace.Step("src/Pages/Mirroring/LockState_SafeHidAsyncT.cs:14", "enter try");
             return await action().ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            Trace.Step("src/Pages/Mirroring/LockState_SafeHidAsyncT.cs:18", "enter catch");
             return default!;
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/LockState_SafeHidAsyncT.cs:22", "enter catch");
             _log($"[HID] {ex.Message}");
             return default!;
         }

@@ -21,17 +21,13 @@ public partial class MainWindow
 {
     private void RefreshShellUi()
     {
-        Trace.Step("src/RefreshShellUi.cs:23", "enter method");
-        Trace.Step("src/RefreshShellUi.cs:24", "check if");
         if (_closingStarted) return;
         if (!_currentAlertIsConnectionNotice || CenterAlertModal.Visibility != Visibility.Visible)
         {
-            Trace.Step("src/RefreshShellUi.cs:26", "enter if");
             return;
         }
         if (Controller.Mirror.IsMirrorStreamReady)
         {
-            Trace.Step("src/RefreshShellUi.cs:30", "enter if");
             DismissOrAdvanceCenterAlert();
         }
     }

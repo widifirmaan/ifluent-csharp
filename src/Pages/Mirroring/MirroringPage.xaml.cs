@@ -34,7 +34,6 @@ public sealed partial class MirroringPage : UserControl
 
     public MirroringPage()
     {
-        Trace.Step("src/Pages/Mirroring/MirroringPage.xaml.cs:36", "enter method");
         InitializeComponent();
         LockedPrivacyModal.ScrimBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         ConnectionModal.ScrimBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);

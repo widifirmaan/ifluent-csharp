@@ -21,7 +21,6 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Jika Portrait Orientation Lock aktif, hanya tampilan mirror yang diputar dan banner peringatan ditampilkan.
     public async Task RotateAsync(RotationDirection dir)
     {
-        Trace.Step("src/Pages/Mirroring/RotateAsync.cs:23", "enter method");
         bool wasLandscape = IsLandscape || _currentRotationDegrees is 90 or 270;
         OrientationState? deviceState = null;
 
@@ -29,17 +28,14 @@ public sealed partial class MirroringController : IAsyncDisposable
         {
             try
             {
-                Trace.Step("src/Pages/Mirroring/RotateAsync.cs:30", "enter try");
                 deviceState = await ori.RotateAsync(dir, _lifetimeCts.Token).ConfigureAwait(false);
                 if (deviceState.IsLocked)
                 {
-                    Trace.Step("src/Pages/Mirroring/RotateAsync.cs:33", "enter if");
                     _app.RaiseBanner("iPhone Portrait Orientation Lock is ON  -  rotating mirror view only.", BannerKind.Warning);
                 }
             }
             catch (Exception ex)
             {
-                Trace.Step("src/Pages/Mirroring/RotateAsync.cs:38", "enter catch");
                 _app.Log($"[Orientation] Device control notice: {ex.Message}");
             }
         }
@@ -65,19 +61,16 @@ public sealed partial class MirroringController : IAsyncDisposable
         int nextHidRot;
         if (deviceReportedDeg != 0 && !streamIsNaturallyLandscape)
         {
-            Trace.Step("src/Pages/Mirroring/RotateAsync.cs:63", "enter if");
             nextViewerRot = deviceReportedDeg;
             nextHidRot = deviceReportedDeg;
         }
         else if (deviceReportedDeg == 0 && streamIsNaturallyLandscape)
         {
-            Trace.Step("src/Pages/Mirroring/RotateAsync.cs:68", "enter else if");
             nextViewerRot = wasLandscape ? 90 : 0;
             nextHidRot = nextViewerRot == 90 ? 0 : 270;
         }
         else
         {
-            Trace.Step("src/Pages/Mirroring/RotateAsync.cs:73", "enter else");
             nextViewerRot = wasLandscape ? 0 : (dir == RotationDirection.Right ? 270 : 90);
             nextHidRot = nextViewerRot;
         }

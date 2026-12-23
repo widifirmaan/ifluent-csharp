@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     private void MirrorSwapChainPanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:22", "enter method");
         if (!_swapChainAttached)
         {
-            Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:24", "enter if");
             AttachSwapChainIfReady();
             return;
         }
@@ -35,21 +33,17 @@ public partial class MirroringPage
 
         if (_reanchorVerifyBudget > 0 && Visibility == Visibility.Visible && e.NewSize.Height >= 64)
         {
-            Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:35", "enter if");
             var (vw, vh) = Mirror.Presenter.CurrentVideoSize;
             if (vw > 0 && vh > 0)
             {
-                Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:38", "enter if");
                 double expectedW = ph * ((double)vw / vh);
                 if (Math.Abs((double)pw - expectedW) > 2.0)
                 {
-                    Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:41", "enter if");
                     _reanchorVerifyBudget--;
                     DispatcherQueue.TryEnqueue(Host.FitWindowToVideoAspect);
                 }
                 else
                 {
-                    Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_SizeChanged.cs:46", "enter else");
                     _reanchorVerifyBudget = 0;
                 }
             }

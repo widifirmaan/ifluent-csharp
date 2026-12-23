@@ -40,7 +40,6 @@ public sealed class ActionRequiredException : Exception
     public ActionRequiredException(string title, string userMessage, Exception? innerException = null)
         : base(userMessage, innerException)
     {
-        Trace.Step("src/PairingStep.cs:44", "enter method");
         Title = title;
         UserMessage = userMessage;
     }

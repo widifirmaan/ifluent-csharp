@@ -11,13 +11,10 @@ public partial class OnboardingController
 {
     private void CleanupFlow(CancellationTokenSource flowCts)
     {
-        Trace.Step("src/Pages/Onboarding/CleanupFlow.cs:13", "enter method");
         lock (_sync)
         {
-            Trace.Step("src/Pages/Onboarding/CleanupFlow.cs:15", "enter lock");
             if (ReferenceEquals(_flowCts, flowCts))
             {
-                Trace.Step("src/Pages/Onboarding/CleanupFlow.cs:17", "enter if");
                 _flowCts = null;
             }
         }

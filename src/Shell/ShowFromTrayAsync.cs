@@ -21,29 +21,23 @@ public partial class MainWindow
 {
     public async Task ShowFromTrayAsync()
     {
-        Trace.Step("src/ShowFromTrayAsync.cs:23", "enter method");
-        Trace.Step("src/ShowFromTrayAsync.cs:24", "check if");
         if (_closingStarted) return;
         Interlocked.Increment(ref _showFromTrayGeneration);
         try
         {
-            Trace.Step("src/ShowFromTrayAsync.cs:27", "enter try");
             if (_hwnd != 0)
             {
-                Trace.Step("src/ShowFromTrayAsync.cs:29", "enter if");
                 ShowWindow(_hwnd, SwRestore);
                 SetForegroundWindow(_hwnd);
             }
             Activate();
             ShowMirrorPage();
-            Trace.Step("src/ShowFromTrayAsync.cs:35", "before await");
             // Resume the paused stream if the session is still alive; otherwise (dead tunnel) reconnect fresh.
             await Controller.Mirror.ResumeMirrorFromTrayAsync();
             await Controller.Mirror.ResumeMirrorAsync();
         }
         catch
         {
-            Trace.Step("src/ShowFromTrayAsync.cs:39", "enter catch");
         }
     }
 }

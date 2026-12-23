@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     public void ForwardKey(KeyRoutedEventArgs e, bool down)
     {
-        Trace.Step("src/Pages/Mirroring/ForwardKey.cs:22", "enter method");
         if (!Mirror.IsConnected || Visibility != Visibility.Visible)
         {
-            Trace.Step("src/Pages/Mirroring/ForwardKey.cs:24", "enter if");
             return;
         }
 
@@ -44,7 +42,6 @@ public partial class MirroringPage
         if (down && e.KeyStatus.WasKeyDown &&
             (isModifierKey || ((ctrl || win) && e.Key is VirtualKey.V or VirtualKey.C or VirtualKey.X)))
         {
-            Trace.Step("src/Pages/Mirroring/ForwardKey.cs:44", "enter if");
             e.Handled = true;
             return;
         }

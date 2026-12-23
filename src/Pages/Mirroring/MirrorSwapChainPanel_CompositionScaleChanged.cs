@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     private void MirrorSwapChainPanel_CompositionScaleChanged(SwapChainPanel sender, object args)
     {
-        Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_CompositionScaleChanged.cs:22", "enter method");
         if (!_swapChainAttached)
         {
-            Trace.Step("src/Pages/Mirroring/MirrorSwapChainPanel_CompositionScaleChanged.cs:24", "enter if");
             AttachSwapChainIfReady();
             return;
         }

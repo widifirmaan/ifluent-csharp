@@ -21,27 +21,21 @@ public partial class MainWindow
 {
     private async Task<T> ShowSerializedDialogAsync<T>(Func<Task<T>> dialogFactory, CancellationToken ct = default)
     {
-        Trace.Step("src/ShowSerializedDialogAsync.cs:23", "enter method");
-        Trace.Step("src/ShowSerializedDialogAsync.cs:24", "before await");
         await _dialogGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Trace.Step("src/ShowSerializedDialogAsync.cs:26", "enter try");
             var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             if (!DispatcherQueue.TryEnqueue(async () =>
             {
                 try
                 {
-                    Trace.Step("src/ShowSerializedDialogAsync.cs:31", "enter try");
                     if (_closingStarted || Content?.XamlRoot is null)
                     {
-                        Trace.Step("src/ShowSerializedDialogAsync.cs:33", "enter if");
                         tcs.TrySetCanceled();
                         return;
                     }
                     if (CenterAlertModal.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(CenterAlertModal.Message))
                     {
-                        Trace.Step("src/ShowSerializedDialogAsync.cs:38", "enter if");
                         _alertQueue.Enqueue((CenterAlertModal.Message, _currentAlertKind));
                     }
                     _currentAlertIsConnectionNotice = false;
@@ -52,20 +46,16 @@ public partial class MainWindow
                 }
                 catch (OperationCanceledException)
                 {
-                    Trace.Step("src/ShowSerializedDialogAsync.cs:48", "enter catch");
                     tcs.TrySetCanceled();
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/ShowSerializedDialogAsync.cs:52", "enter catch");
                     tcs.TrySetException(ex);
                 }
                 finally
                 {
-                    Trace.Step("src/ShowSerializedDialogAsync.cs:56", "enter finally");
                     if (!_closingStarted && CenterAlertModal.Visibility != Visibility.Visible)
                     {
-                        Trace.Step("src/ShowSerializedDialogAsync.cs:58", "enter if");
                         DismissOrAdvanceCenterAlert();
                     }
                 }
@@ -77,7 +67,6 @@ public partial class MainWindow
         }
         finally
         {
-            Trace.Step("src/ShowSerializedDialogAsync.cs:69", "enter finally");
             _dialogGate.Release();
         }
     }

@@ -10,12 +10,9 @@ public partial class InputForwarder
 {
     public Task GoHomeAsync()
     {
-        Trace.Step("src/Pages/Mirroring/InputForwarder_GoHomeAsync_1.cs:12", "enter method");
-        Trace.Step("src/Pages/Mirroring/InputForwarder_GoHomeAsync_1.cs:13", "check if");
         if (_hid() is null) return Task.CompletedTask;
         if (_presenter().IsPrivacyBlurred)
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_GoHomeAsync_1.cs:15", "enter if");
             _presenter().SetPrivacyBlur(false);
             _stateChanged();
         }

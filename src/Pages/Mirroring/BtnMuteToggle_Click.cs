@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private async void BtnMuteToggle_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/BtnMuteToggle_Click.cs:22", "enter method");
         FocusStageIfConnected();
         try { await Mirror.ToggleMuteAsync(); }
         catch (Exception ex) { App.RaiseBanner($"Mute failed: {ex.Message}", BannerKind.Warning); }

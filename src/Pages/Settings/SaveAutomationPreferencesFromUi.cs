@@ -13,8 +13,6 @@ public partial class SettingsPage
 {
     private void SaveAutomationPreferencesFromUi(int volumePercent)
     {
-        Trace.Step("src/Pages/Settings/SaveAutomationPreferencesFromUi.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/SaveAutomationPreferencesFromUi.cs:16", "check if");
         if (_app is null) return;
         int vol = Math.Clamp(volumePercent, 0, 100);
         AudioVolumeHeaderText.Text = $"PC Audio Volume: {vol}%";

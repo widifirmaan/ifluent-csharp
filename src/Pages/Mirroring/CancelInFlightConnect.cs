@@ -19,7 +19,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void CancelInFlightConnect()
     {
-        Trace.Step("src/Pages/Mirroring/CancelInFlightConnect.cs:21", "enter method");
         try { _connectAttemptCts?.Cancel(); } catch { }
     }
 }

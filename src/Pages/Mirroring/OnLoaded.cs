@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/OnLoaded.cs:22", "enter method");
         Mirror.StateChanged += RefreshUi;
         Mirror.VideoSizeChanged += OnVideoSizeChanged;
         ConnectionModal.PrimaryClicked += (_, _) => _ = ReconnectAsync();

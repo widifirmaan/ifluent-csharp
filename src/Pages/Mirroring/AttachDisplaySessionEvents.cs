@@ -19,7 +19,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void AttachDisplaySessionEvents(DisplayMediaStreamSession activeDisplay)
     {
-        Trace.Step("src/Pages/Mirroring/AttachDisplaySessionEvents.cs:21", "enter method");
         activeDisplay.AccessUnitReceived += OnVideoAccessUnitReceived;
         activeDisplay.AudioAccessUnitReceived += OnAudioAccessUnitReceived;
         activeDisplay.LogMessage += msg => _app.Log($"[Display] {msg}");
@@ -31,7 +30,6 @@ public sealed partial class MirroringController : IAsyncDisposable
                 (msg.StartsWith("Display ", StringComparison.Ordinal) ||
                  msg.StartsWith("Audio ", StringComparison.Ordinal)))
             {
-                Trace.Step("src/Pages/Mirroring/AttachDisplaySessionEvents.cs:32", "enter if");
                 _ = HandleDisplayStreamLostAsync(activeDisplay, msg);
             }
         };

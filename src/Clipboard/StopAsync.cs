@@ -10,8 +10,6 @@ public partial class ClipboardServer
 {
     public async Task StopAsync()
     {
-        Trace.Step("src/StopAsync.cs:12", "enter method");
-        Trace.Step("src/StopAsync.cs:13", "check if");
         if (!_started) return;
         _started = false;
         _cts.Cancel();

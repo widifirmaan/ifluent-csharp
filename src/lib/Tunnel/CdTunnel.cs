@@ -97,6 +97,8 @@ public sealed class CdTunnel : IAsyncDisposable, IDisposable
             {
                 return;
             }
+            // Egress packets must not be coalesced: the CoreDevice forwarder is read-boundary
+            // sensitive, and a concatenated burst collapses throughput and can kill the tunnel.
             await _stream.WriteAsync(ipv6Packet, ct).ConfigureAwait(false);
             await _stream.FlushAsync(ct).ConfigureAwait(false);
         }

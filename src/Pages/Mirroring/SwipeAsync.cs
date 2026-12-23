@@ -10,10 +10,8 @@ public partial class InputForwarder
 {
     public Task SwipeAsync(double x1, double y1, double x2, double y2)
     {
-        Trace.Step("src/Pages/Mirroring/SwipeAsync.cs:12", "enter method");
         if (_hid() is null)
         {
-            Trace.Step("src/Pages/Mirroring/SwipeAsync.cs:14", "enter if");
             return Task.CompletedTask;
         }
 

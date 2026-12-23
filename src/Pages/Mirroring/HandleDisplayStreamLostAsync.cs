@@ -21,34 +21,34 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Jika berhasil, stream baru dipasang dan keyframe diminta; jika tidak, sesi dianggap hilang.
     private async Task HandleDisplayStreamLostAsync(DisplayMediaStreamSession faultedSession, string reason)
     {
-        Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:23", "enter method");
         Volatile.Write(ref _latestFaultedDisplay, faultedSession);
         if (Interlocked.CompareExchange(ref _displayLossRetryInFlight, 1, 0) != 0)
         {
-            Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:26", "enter if");
             return;
         }
         try
         {
-            Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:30", "enter try");
             while (!_app.IsShuttingDown)
             {
-                Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:32", "enter while");
                 bool retryNewerFault = false;
                 for (int attempt = 1; attempt <= MaxDisplayRetries && !_app.IsShuttingDown; attempt++)
                 {
-                    Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:35", "enter for");
+                    // Retrying the display stream only makes sense while the tunnel is alive. When
+                    // the CDTunnel pump has died every service stream fails, so the whole session
+                    // must reconnect instead of looping on a dead tunnel.
+                    if (_session is not { IsAlive: true })
+                    {
+                        _app.Log("[Display] Tunnel is dead; skipping stream retry and reconnecting session.");
+                        break;
+                    }
                     _app.Log($"[Display] Connection lost ({reason}); retrying mirror {attempt}/{MaxDisplayRetries}...");
                     SetStatus(ConnectionPhase.SearchingWifi, $"Retrying mirror {attempt}/{MaxDisplayRetries}...", 0);
                     try
                     {
-                        Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:39", "enter try");
-                        Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:40", "before await");
                         await Task.Delay(TimeSpan.FromSeconds(5), _lifetimeCts.Token).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
-                        Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:43", "enter catch");
                         return;
                     }
 
@@ -62,7 +62,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 
                     if (await TryReconnectDisplayStreamAsync(target).ConfigureAwait(false))
                     {
-                        Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:56", "enter if");
                         if (!ReferenceEquals(Volatile.Read(ref _latestFaultedDisplay), target) &&
                             Volatile.Read(ref _latestFaultedDisplay) is { } newer)
                         {
@@ -77,25 +76,30 @@ public sealed partial class MirroringController : IAsyncDisposable
 
                 if (retryNewerFault)
                 {
-                    Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:70", "enter if");
                     continue;
                 }
 
                 if (ReferenceEquals(Volatile.Read(ref _latestFaultedDisplay), faultedSession))
                 {
-                    Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:75", "enter if");
-                    Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:76", "before await");
                     await HandleConnectionLostAsync(
                         reason,
                         "Connection to iPhone lost. Check Wi-Fi and reconnect.",
                         Volatile.Read(ref _latestFaultedDisplay) ?? faultedSession).ConfigureAwait(false);
+                    if (!_app.IsShuttingDown)
+                    {
+                        var saved = _vault.ListDevices().FirstOrDefault(d => d.RemotePairingIdentity is not null);
+                        if (saved is not null)
+                        {
+                            _app.Log("[Display] Reconnecting the whole session after mirror retries failed.");
+                            await ConnectWifiRecordAsync(saved, maxAttempts: 2).ConfigureAwait(false);
+                        }
+                    }
                     return;
                 }
             }
         }
         finally
         {
-            Trace.Step("src/Pages/Mirroring/HandleDisplayStreamLostAsync.cs:85", "enter finally");
             Volatile.Write(ref _displayLossRetryInFlight, 0);
         }
     }

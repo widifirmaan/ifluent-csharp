@@ -20,22 +20,18 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Proses ini membuka aplikasi asal notifikasi di iPhone lewat CoreDevice appservice (launchapplication).
     public async Task<bool> LaunchAppOnIphoneAsync(string? bundleIdentifier)
     {
-        Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:22", "enter method");
         if (_app.IsShuttingDown || string.IsNullOrWhiteSpace(bundleIdentifier))
         {
-            Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:24", "enter if");
             return false;
         }
         var session = _session;
         if (session is null)
         {
-            Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:29", "enter if");
             return false;
         }
 
         try
         {
-            Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:34", "enter try");
             using var launchCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
             launchCts.CancelAfter(TimeSpan.FromSeconds(6));
             _app.Log($"[Launch] Opening {bundleIdentifier} on iPhone...");
@@ -68,7 +64,6 @@ public sealed partial class MirroringController : IAsyncDisposable
                     ["standardIOIdentifiers"] = PlistValue.Dict()
                 };
 
-                Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:67", "before await");
                 await client.InvokeWithPlistAsync(LaunchApplicationFeature, input, launchCts.Token).ConfigureAwait(false);
                 try { await Task.Delay(250, launchCts.Token).ConfigureAwait(false); } catch (OperationCanceledException) { }
             }
@@ -77,7 +72,6 @@ public sealed partial class MirroringController : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/LaunchAppOnIphoneAsync.cs:74", "enter catch");
             _app.Log($"[Launch] Could not open {bundleIdentifier} on iPhone: {ex.Message}");
             return false;
         }

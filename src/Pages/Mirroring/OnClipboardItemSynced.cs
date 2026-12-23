@@ -19,7 +19,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void OnClipboardItemSynced(ClipboardHistoryEntry entry)
     {
-        Trace.Step("src/Pages/Mirroring/OnClipboardItemSynced.cs:21", "enter method");
         string dir = entry.Origin == ClipboardOrigin.IPhone ? "iPhone -> PC" : "PC -> iPhone";
         string kind = entry.Kind switch
         {

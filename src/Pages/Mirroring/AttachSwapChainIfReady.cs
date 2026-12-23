@@ -20,13 +20,10 @@ public partial class MirroringPage
 {
     private void AttachSwapChainIfReady()
     {
-        Trace.Step("src/Pages/Mirroring/AttachSwapChainIfReady.cs:22", "enter method");
-        Trace.Step("src/Pages/Mirroring/AttachSwapChainIfReady.cs:23", "check if");
         if (_swapChainAttached) return;
 
         double w = MirrorSwapChainPanel.ActualWidth;
         double h = MirrorSwapChainPanel.ActualHeight;
-        Trace.Step("src/Pages/Mirroring/AttachSwapChainIfReady.cs:27", "check if");
         if (w < 16 || h < 16) return;
 
         float scale = Math.Max(1.0f, MirrorSwapChainPanel.CompositionScaleX);

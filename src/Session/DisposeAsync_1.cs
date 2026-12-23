@@ -8,8 +8,6 @@ public sealed partial class IphoneSession
 {
     public async ValueTask DisposeAsync()
     {
-        Trace.Step("src/DisposeAsync_1.cs:10", "enter method");
-        Trace.Step("src/DisposeAsync_1.cs:11", "before await");
         await Tunnel.DisposeAsync().ConfigureAwait(false);
         try { _rsdRefreshLock.Dispose(); } catch { }
     }

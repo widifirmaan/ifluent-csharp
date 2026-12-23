@@ -13,10 +13,8 @@ public partial class InputForwarder
     // ke iPhone lalu keystroke paste sintetis dikirim setelah upload selesai.
     public Task SendKeyboardKeyAsync(int virtualKey, bool down, bool ctrlPressed, bool shiftPressed, bool altPressed, bool cmdPressed)
     {
-        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:15", "enter method");
         if (_hid() is null)
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:17", "enter if");
             return Task.CompletedTask;
         }
 
@@ -24,20 +22,17 @@ public partial class InputForwarder
         byte usage;
         if (isCtrlVk)
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:24", "enter if");
             Volatile.Write(ref _isCtrlHeldOnPc, down);
             usage = HidController.KeyLeftGui;
         }
         else if (!HidController.TryMapVirtualKeyToHidUsage(virtualKey, out usage))
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:29", "enter else if");
             return Task.CompletedTask;
         }
 
         bool effectiveCmd = cmdPressed || ctrlPressed;
         if (effectiveCmd && down && virtualKey == 0x56 && _clipboard() is not null)
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:35", "enter if");
             long pasteGen = Interlocked.Increment(ref _syntheticPasteGeneration);
             _syntheticPastes.NoteSyntheticPaste();
             _ = Task.Run(async () =>
@@ -46,55 +41,40 @@ public partial class InputForwarder
                 pasteTimeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
                 try
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:43", "enter try");
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:44", "before await");
                     await _clipboard()!.PushCurrentPcClipboardAsync(pasteTimeoutCts.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (!_lifetimeToken().IsCancellationRequested)
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:47", "enter catch");
                     _log("[Clipboard] Auto-paste skipped: upload still in progress after 5s. Press Ctrl+V once upload finishes.");
                     return;
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:52", "enter catch");
                     _log($"[Clipboard] Paste sync skipped: {ex.Message}");
                 }
                 if (pasteGen != Volatile.Read(ref _syntheticPasteGeneration))
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:56", "enter if");
                     return;
                 }
                 try
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:60", "enter try");
                     await Enqueue(async () =>
                     {
                         if (_hid() is not { } hid || pasteGen != Volatile.Read(ref _syntheticPasteGeneration)) return;
                         bool ownGuiDown = !Volatile.Read(ref _isCtrlHeldOnPc);
                         var ct = _lifetimeToken();
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:66", "check if");
                         if (shiftPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftShift, HidButtonState.Down, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:67", "check if");
                         if (ownGuiDown) await hid.SendKeyboardKeyAsync(HidController.KeyLeftGui, HidButtonState.Down, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:68", "check if");
                         if (altPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftAlt, HidButtonState.Down, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:69", "before await");
                         await hid.SendKeyboardKeyAsync(usage, HidButtonState.Down, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:70", "before await");
                         await hid.SendKeyboardKeyAsync(usage, HidButtonState.Up, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:71", "check if");
                         if (altPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftAlt, HidButtonState.Up, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:72", "check if");
                         if (ownGuiDown) await hid.SendKeyboardKeyAsync(HidController.KeyLeftGui, HidButtonState.Up, ct).ConfigureAwait(false);
-                        Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:73", "check if");
                         if (shiftPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftShift, HidButtonState.Up, ct).ConfigureAwait(false);
                     }).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:77", "enter catch");
                     _log($"[Clipboard] Paste keystroke skipped: {ex.Message}");
                 }
             });
@@ -102,7 +82,6 @@ public partial class InputForwarder
         }
         if (!down && virtualKey == 0x56 && _syntheticPastes.TryConsumePhysicalKeyUp())
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:84", "enter if");
             return Task.CompletedTask;
         }
 
@@ -118,16 +97,11 @@ public partial class InputForwarder
             var ct = _lifetimeToken();
             if (!isModKey && down)
             {
-                Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:99", "enter if");
-                Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:100", "check if");
                 if (shiftPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftShift, HidButtonState.Down, ct).ConfigureAwait(false);
-                Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:101", "check if");
                 if (effectiveCmd) await hid.SendKeyboardKeyAsync(HidController.KeyLeftGui, HidButtonState.Down, ct).ConfigureAwait(false);
-                Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:102", "check if");
                 if (altPressed) await hid.SendKeyboardKeyAsync(HidController.KeyLeftAlt, HidButtonState.Down, ct).ConfigureAwait(false);
             }
 
-            Trace.Step("src/Pages/Mirroring/InputForwarder_SendKeyboardKeyAsync_1.cs:105", "before await");
             await hid.SendKeyboardKeyAsync(usage, st, ct).ConfigureAwait(false);
         });
     }

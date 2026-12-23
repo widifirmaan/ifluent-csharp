@@ -12,13 +12,11 @@ public sealed partial class PairingFlow
 {
     private async Task EnsureDeveloperModeAsync(UsbDevice device, CancellationToken ct)
     {
-        Trace.Step("src/EnsureDeveloperModeAsync.cs:14", "enter method");
         // Proses ini mengecek status Developer Mode lewat Lockdown lalu mencoba mengaktifkannya lewat AMFI.
         // Jika iPhone tetap OFF (perlu restart manual), user diminta menyalakan lewat Settings lalu Retry.
         Report(PairingStep.DeveloperMode, 30, $"Checking Developer Mode on {device.Info.Name}...");
         if (await TryEnableDeveloperModeAsync(device, ct).ConfigureAwait(false))
         {
-            Trace.Step("src/EnsureDeveloperModeAsync.cs:19", "enter if");
             return;
         }
 

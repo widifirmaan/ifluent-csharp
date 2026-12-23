@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private async void BtnRotateToggle_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/BtnRotateToggle_Click.cs:22", "enter method");
         FocusStageIfConnected();
         try { await Mirror.ToggleOrientationAsync(); }
         catch (Exception ex) { App.RaiseBanner($"Rotate failed: {ex.Message}", BannerKind.Warning); }

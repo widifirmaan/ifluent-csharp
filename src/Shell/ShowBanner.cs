@@ -21,14 +21,11 @@ public partial class MainWindow
 {
     private void ShowBanner(string message, BannerKind kind)
     {
-        Trace.Step("src/ShowBanner.cs:23", "enter method");
-        Trace.Step("src/ShowBanner.cs:24", "check if");
         if (string.IsNullOrWhiteSpace(message)) return;
 
         // Success/Info never block the UI with a modal: show them in the non-blocking status strip.
         if (kind is BannerKind.Success or BannerKind.Info)
         {
-            Trace.Step("src/ShowBanner.cs:28", "enter if");
             StatusInfoBar.Severity = kind == BannerKind.Success ? InfoBarSeverity.Success : InfoBarSeverity.Informational;
             StatusInfoBar.Title = kind == BannerKind.Success ? "Done" : "Info";
             StatusInfoBar.Message = message;
@@ -38,7 +35,6 @@ public partial class MainWindow
 
         if (_alertQueue.Count >= 16)
         {
-            Trace.Step("src/ShowBanner.cs:37", "enter if");
             _alertQueue.Dequeue();
         }
         bool sameVisible = CenterAlertModal.Visibility == Visibility.Visible &&
@@ -49,7 +45,6 @@ public partial class MainWindow
         }
         if (CenterAlertModal.Visibility != Visibility.Visible && _alertQueue.TryDequeue(out var next))
         {
-            Trace.Step("src/ShowBanner.cs:47", "enter if");
             PresentCenterAlert(next.Message, next.Kind);
         }
     }

@@ -18,13 +18,11 @@ public static partial class TailscaleConnection
         Action<int, string>? onProgress,
         CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/FindAsync_1.cs:20", "enter method");
         onProgress?.Invoke(26, "Searching via Tailscale...");
         var eps = await MdnsDiscovery.DiscoverRemotePairingUnicastAsync(
             tailscaleIp, altIrk, TimeSpan.FromMilliseconds(1200), ct).ConfigureAwait(false);
         if (eps.Count > 0)
         {
-            Trace.Step("src/Pages/Mirroring/FindAsync_1.cs:25", "enter if");
             return eps[0];
         }
 
@@ -32,7 +30,6 @@ public static partial class TailscaleConnection
         ushort? openPort = await RemotePairingProbe.ScanOpenPortAsync(tailscaleIp, record.LastWifiPort, ct).ConfigureAwait(false);
         if (openPort is > 0)
         {
-            Trace.Step("src/Pages/Mirroring/FindAsync_1.cs:32", "enter if");
             return new MdnsDiscoveredEndpoint(
                 tailscaleIp, openPort.Value, string.Empty, string.Empty, null, null, record.DeviceModel, record.DeviceName);
         }

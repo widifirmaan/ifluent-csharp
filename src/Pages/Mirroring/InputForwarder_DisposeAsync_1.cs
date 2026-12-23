@@ -10,7 +10,6 @@ public partial class InputForwarder
 {
     public async ValueTask DisposeAsync()
     {
-        Trace.Step("src/Pages/Mirroring/InputForwarder_DisposeAsync_1.cs:12", "enter method");
         _disposed = true;
         _queue.Writer.TryComplete();
         try { await _worker.WaitAsync(TimeSpan.FromMilliseconds(500)).ConfigureAwait(false); } catch { }

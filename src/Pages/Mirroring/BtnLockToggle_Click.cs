@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private async void BtnLockToggle_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/BtnLockToggle_Click.cs:22", "enter method");
         FocusStageIfConnected();
         try { await Mirror.ToggleLockAsync(); }
         catch (Exception ex) { App.RaiseBanner($"Lock failed: {ex.Message}", BannerKind.Warning); }

@@ -16,7 +16,6 @@ public sealed partial class PairingFlow
         string udid,
         CancellationToken ct = default)
     {
-        Trace.Step("src/RunUsbPairingAsync.cs:20", "enter method");
 
         // 1. Pairing record
         // Proses ini mencari identitas pairing (sertifikat + host key) antara PC dan iPhone.
@@ -35,7 +34,6 @@ public sealed partial class PairingFlow
         await using (lockStream)
         using (lockdown)
         {
-            Trace.Step("src/RunUsbPairingAsync.cs:39", "enter using");
             // 3. Device info
             // Proses ini membaca data dasar iPhone (nama, model, versi iOS, ECID).
             // Jika ada field yang tidak tersedia, dipakai nilai default agar langkah berikutnya tetap jalan.
@@ -63,7 +61,6 @@ public sealed partial class PairingFlow
             var (stack, rsd) = await OpenUsbTunnelAsync(device, ct).ConfigureAwait(false);
             try
             {
-                Trace.Step("src/RunUsbPairingAsync.cs:67", "enter try");
                 Report(PairingStep.UsbTunnel, 100, "USB pairing complete. Unplug the cable to go wireless.");
                 return new PairedUsbDevice(
                     udid, info.Name, info.ProductType, info.ProductVersion, info.Ecid,
@@ -71,8 +68,6 @@ public sealed partial class PairingFlow
             }
             catch
             {
-                Trace.Step("src/RunUsbPairingAsync.cs:96", "enter catch");
-                Trace.Step("src/RunUsbPairingAsync.cs:97", "before await");
                 await stack.DisposeAsync().ConfigureAwait(false);
                 throw;
             }

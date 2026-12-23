@@ -21,14 +21,12 @@ public partial class MainWindow
 {
     private void DismissOrAdvanceCenterAlert()
     {
-        Trace.Step("src/DismissOrAdvanceCenterAlert.cs:23", "enter method");
         _currentAlertIsConnectionNotice = false;
         _pendingBannerActionUrl = null;
         CenterAlertModal.ShowSecondary = false;
 
         if (_alertQueue.TryDequeue(out var next))
         {
-            Trace.Step("src/DismissOrAdvanceCenterAlert.cs:29", "enter if");
             PresentCenterAlert(next.Message, next.Kind);
             return;
         }
@@ -37,7 +35,6 @@ public partial class MainWindow
         RefreshShellUi();
         if (_alertQueue.TryDequeue(out var afterRefresh))
         {
-            Trace.Step("src/DismissOrAdvanceCenterAlert.cs:37", "enter if");
             PresentCenterAlert(afterRefresh.Message, afterRefresh.Kind);
         }
     }

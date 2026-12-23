@@ -11,7 +11,6 @@ public static partial class OnboardingDialogs
     public static async Task<TailscaleSetupResult> ShowTailscaleSetupAsync(
         XamlRoot xamlRoot, TailscaleStatusSnapshot snap, CancellationToken ct = default)
     {
-        Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:13", "enter method");
         ct.ThrowIfCancellationRequested();
         var accountNote = new TextBlock
         {
@@ -42,7 +41,6 @@ public static partial class OnboardingDialogs
 
         if (snap.Peers.Count > 0)
         {
-            Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:42", "enter if");
             peerCombo = new ComboBox
             {
                 Header = "iPhone Tailscale Peer (optional)",
@@ -56,13 +54,11 @@ public static partial class OnboardingDialogs
                 snap.Peers.FirstOrDefault(p => p.IsIos);
             if (defaultPeer is not null)
             {
-                Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:55", "enter if");
                 peerCombo.SelectedItem = defaultPeer;
             }
         }
         else
         {
-            Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:60", "enter else");
             ipBox = new TextBox
             {
                 Header = "iPhone Tailscale IP (optional)",
@@ -80,9 +76,7 @@ public static partial class OnboardingDialogs
         panel.Children.Add(accountNote);
         panel.Children.Add(enableToggle);
         panel.Children.Add(preferToggle);
-        Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:82", "check if");
         if (peerCombo is not null) panel.Children.Add(peerCombo);
-        Trace.Step("src/Pages/Onboarding/ShowTailscaleSetupAsync.cs:83", "check if");
         if (ipBox is not null) panel.Children.Add(ipBox);
 
         var dialog = new ContentDialog

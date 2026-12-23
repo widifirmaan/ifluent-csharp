@@ -26,7 +26,6 @@ public sealed partial class AppController : IAsyncDisposable
     {
         _ui = ui;
         _log = new AppLog(ui, Path.Combine(LocalAppDataRoot, "session.log"));
-        Trace.SetSink(_log.Write);
         _vault = new DeviceSecretVault(AppData.Root);
         _preferences = new AppPreferencesStore(AppData.Root);
 

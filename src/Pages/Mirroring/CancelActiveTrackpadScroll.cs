@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     public void CancelActiveTrackpadScroll(bool sendRelease = true)
     {
-        Trace.Step("src/Pages/Mirroring/CancelActiveTrackpadScroll.cs:22", "enter method");
         _scrollPumpTimer?.Stop();
         var cancelCmd = _scrollPlanner.CancelActive();
         var cancelCmdH = _scrollPlannerH.CancelActive();

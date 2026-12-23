@@ -14,10 +14,8 @@ public static class WifiIpDetector
     // jika belum, mDNS _remotepairing._tcp dicoba singkat; jika tetap tidak ketemu, IP terakhir di vault dikembalikan.
     public static async Task<string?> TryDetectAsync(DeviceSecretVault vault, string udid, CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/WifiIpDetector.cs:16", "enter method");
         try
         {
-            Trace.Step("src/Pages/Mirroring/WifiIpDetector.cs:18", "enter try");
             await using var mux = await UsbmuxClient.ConnectAsync(ct: ct).ConfigureAwait(false);
             var list = await mux.ListDevicesAsync(ct).ConfigureAwait(false);
             var netDev = list.FirstOrDefault(d =>
@@ -34,7 +32,6 @@ public static class WifiIpDetector
                 var eps = await MdnsDiscovery.DiscoverRemotePairingAsync(null, rp.AltIrk, TimeSpan.FromMilliseconds(550), ct).ConfigureAwait(false);
                 if (eps.Count > 0)
                 {
-                    Trace.Step("src/Pages/Mirroring/WifiIpDetector.cs:34", "enter if");
                     vault.UpdateLastWifiEndpoint(udid, eps[0].IpAddress.ToString(), eps[0].Port);
                     return eps[0].IpAddress.ToString();
                 }
@@ -42,7 +39,6 @@ public static class WifiIpDetector
         }
         catch
         {
-            Trace.Step("src/Pages/Mirroring/WifiIpDetector.cs:41", "enter catch");
         }
         return vault.LoadDevice(udid)?.LastWifiIp;
     }

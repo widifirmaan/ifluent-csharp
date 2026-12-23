@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/OnUnloaded.cs:22", "enter method");
         Mirror.StateChanged -= RefreshUi;
         Mirror.VideoSizeChanged -= OnVideoSizeChanged;
         CancelActiveTrackpadScroll(sendRelease: false);

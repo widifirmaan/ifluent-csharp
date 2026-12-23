@@ -21,10 +21,8 @@ public partial class MainWindow
 {
     public void ShowMirrorPage()
     {
-        Trace.Step("src/ShowMirrorPage.cs:23", "enter method");
         if (RootNav.MenuItems.Count > 0)
         {
-            Trace.Step("src/ShowMirrorPage.cs:25", "enter if");
             RootNav.SelectedItem = RootNav.MenuItems[0];
         }
     }

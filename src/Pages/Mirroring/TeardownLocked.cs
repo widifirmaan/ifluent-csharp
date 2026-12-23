@@ -21,7 +21,6 @@ public sealed partial class MirroringController : IAsyncDisposable
     // HID (opsional auto-lock / undim), orientation, lalu tunnel.
     private async Task TeardownLocked(bool allowAutoLock, bool fastShutdown = false)
     {
-        Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:23", "enter method");
         _hasFirstVideoFrame = false;
         _lockState.Reset();
         _resumeAudioAfterTray = false;
@@ -35,7 +34,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (displaySession is null && hid is null && orientation is null && session is null && clipboard is null && !_isAudioForwardedToPc)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:37", "enter if");
             return;
         }
 
@@ -45,7 +43,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (displaySession is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:46", "enter if");
             displaySession.AccessUnitReceived -= OnVideoAccessUnitReceived;
             displaySession.AudioAccessUnitReceived -= OnAudioAccessUnitReceived;
             try { await displaySession.DisposeAsync().ConfigureAwait(false); } catch { }
@@ -53,22 +50,18 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (hid is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:53", "enter if");
             // Undim and unmute hold their keys for 5s each, so the budget must cover both.
             using var restoreCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(12000));
             await RestoreIphoneForStopAsync(hid, restoreCts.Token).ConfigureAwait(false);
             bool shouldAutoLock = allowAutoLock && _app.Preferences.Current.AutoLockScreenOnStop;
             if (shouldAutoLock)
             {
-                Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:57", "enter if");
                 try
                 {
-                    Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:59", "enter try");
                     bool needsLockTap = !hid.IsLockedByController || hid.IsScreenDimmed;
                     bool locked = false;
                     if (needsLockTap)
                     {
-                        Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:64", "enter if");
                         locked = await hid.LockScreenAsync(
                             respectDebounce: false,
                             force: true,
@@ -77,19 +70,16 @@ public sealed partial class MirroringController : IAsyncDisposable
                     }
                     else
                     {
-                        Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:72", "enter else");
                         _app.Log("[HID] iPhone already locked by controller; skipping duplicate PowerLock toggle.");
                     }
 
                     if (locked)
                     {
-                        Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:81", "enter if");
                         _app.Log("[HID] Locked iPhone screen on stop mirror.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:86", "enter catch");
                     _app.Log($"[HID] Could not lock iPhone screen: {ex.Message}");
                 }
             }
@@ -97,23 +87,19 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (clipboard is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:107", "enter if");
             try { await clipboard.DisposeAsync().ConfigureAwait(false); } catch { }
         }
 
         if (orientation is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:112", "enter if");
             try { await orientation.DisposeAsync().ConfigureAwait(false); } catch { }
         }
         if (hid is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:116", "enter if");
             try { await hid.DisposeAsync().ConfigureAwait(false); } catch { }
         }
         if (session is not null)
         {
-            Trace.Step("src/Pages/Mirroring/TeardownLocked.cs:120", "enter if");
             try { await session.DisposeAsync().ConfigureAwait(false); } catch { }
         }
 

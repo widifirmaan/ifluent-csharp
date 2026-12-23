@@ -19,9 +19,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     public async ValueTask DisposeAsync()
     {
-        Trace.Step("src/Pages/Mirroring/DisposeAsync.cs:21", "enter method");
         Dispose();
-        Trace.Step("src/Pages/Mirroring/DisposeAsync.cs:23", "before await");
         await Task.CompletedTask;
     }
 }

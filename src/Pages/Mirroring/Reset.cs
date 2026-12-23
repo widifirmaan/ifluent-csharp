@@ -11,7 +11,6 @@ public partial class LockState
     // Proses ini mereset semua flag lock saat sesi ditutup.
     public void Reset()
     {
-        Trace.Step("src/Pages/Mirroring/Reset.cs:13", "enter method");
         _externallyLocked = false;
         _autoUnlockInProgress = false;
         _unlockInProgress = false;

@@ -33,7 +33,6 @@ public partial class LockState
         Func<int> rotationDegrees,
         Func<CancellationToken> lifetimeToken)
     {
-        Trace.Step("src/Pages/Mirroring/lockState.cs:35", "enter method");
         _log = log;
         _stateChanged = stateChanged;
         _presenter = presenter;

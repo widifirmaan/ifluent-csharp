@@ -12,10 +12,8 @@ public partial class InputForwarder
     // Jika iPhone terkunci atau langkah basi (generasi sentuhan sudah berubah), perintah dilewati.
     public Task ExecuteScrollCommandAsync(ScrollStepCommand cmd)
     {
-        Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:14", "enter method");
         if (_hid() is null || _isBlocked() || cmd.Kind == ScrollActionKind.None)
         {
-            Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:16", "enter if");
             return Task.CompletedTask;
         }
 
@@ -33,12 +31,10 @@ public partial class InputForwarder
         {
             if (isPureMove && moveSeq != Volatile.Read(ref _pendingTouchMoveSeq))
             {
-                Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:33", "enter if");
                 return;
             }
             if (cmd.Kind == ScrollActionKind.ResetRunwayAndMove && moveSeq != Volatile.Read(ref _pendingTouchMoveSeq))
             {
-                Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:37", "enter if");
                 return;
             }
             if (_hid() is not { } hid)
@@ -52,57 +48,35 @@ public partial class InputForwarder
             switch (cmd.Kind)
             {
                 case ScrollActionKind.BeginAndMove:
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:50", "case case ScrollActionKind.BeginAndMove");
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:51", "before await");
                     await hid.SendTouchAsync(true, pFrom.X, pFrom.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:52", "before await");
                     await Task.Delay(8, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:53", "before await");
                     await hid.SendTouchAsync(true, pTo.X, pTo.Y, ct, isMove: true).ConfigureAwait(false);
                     break;
 
                 case ScrollActionKind.Move:
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:56", "case case ScrollActionKind.Move");
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:57", "before await");
                     await hid.SendTouchAsync(true, pTo.X, pTo.Y, ct, isMove: true).ConfigureAwait(false);
                     break;
 
                 case ScrollActionKind.ResetRunwayAndMove:
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:60", "case case ScrollActionKind.ResetRunwayAndMove");
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:61", "before await");
                     await hid.SendTouchAsync(true, pFrom.X, pFrom.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:62", "before await");
                     await Task.Delay(18, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:63", "before await");
                     await hid.SendTouchAsync(true, pFrom.X, pFrom.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:64", "before await");
                     await Task.Delay(16, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:65", "before await");
                     await hid.SendTouchAsync(false, pFrom.X, pFrom.Y, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:66", "before await");
                     await Task.Delay(14, ct).ConfigureAwait(false);
                     var pAnchor = cmd.Horizontal
                         ? HidController.MapNormalizedToIos(TrackpadScrollPlanner.RunwayAnchorY, cmd.AnchorX, rot)
                         : HidController.MapNormalizedToIos(cmd.AnchorX, TrackpadScrollPlanner.RunwayAnchorY, rot);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:70", "before await");
                     await hid.SendTouchAsync(true, pAnchor.X, pAnchor.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:71", "before await");
                     await Task.Delay(8, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:72", "before await");
                     await hid.SendTouchAsync(true, pTo.X, pTo.Y, ct, isMove: true).ConfigureAwait(false);
                     break;
 
                 case ScrollActionKind.BrakeAndRelease:
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:75", "case case ScrollActionKind.BrakeAndRelease");
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:76", "before await");
                     await hid.SendTouchAsync(true, pTo.X, pTo.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:77", "before await");
                     await Task.Delay(16, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:78", "before await");
                     await hid.SendTouchAsync(true, pTo.X, pTo.Y, ct, isMove: true).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:79", "before await");
                     await Task.Delay(16, ct).ConfigureAwait(false);
-                    Trace.Step("src/Pages/Mirroring/InputForwarder_ExecuteScrollCommandAsync_1.cs:80", "before await");
                     await hid.SendTouchAsync(false, pTo.X, pTo.Y, ct).ConfigureAwait(false);
                     break;
             }

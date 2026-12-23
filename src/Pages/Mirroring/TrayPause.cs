@@ -13,7 +13,6 @@ public sealed partial class MirroringController
     // attached because the clipboard server keeps using them; only the mirror stream and PC audio stop.
     public async Task MinimizeToTrayAsync()
     {
-        Trace.Step("src/Pages/Mirroring/MinimizeToTrayAsync.cs:12", "enter method");
         if (_app.IsShuttingDown)
         {
             return;
@@ -57,7 +56,6 @@ public sealed partial class MirroringController
     // Called when the window is shown again from the tray: restart only the mirror stream (and audio if it was on).
     public async Task ResumeMirrorFromTrayAsync()
     {
-        Trace.Step("src/Pages/Mirroring/ResumeMirrorFromTrayAsync.cs:12", "enter method");
         if (_app.IsShuttingDown)
         {
             return;

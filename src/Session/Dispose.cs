@@ -8,7 +8,6 @@ public sealed partial class IphoneSession
 {
     public void Dispose()
     {
-        Trace.Step("src/Dispose.cs:10", "enter method");
         Tunnel.Dispose();
         try { _rsdRefreshLock.Dispose(); } catch { }
     }

@@ -19,10 +19,8 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     public void Dispose()
     {
-        Trace.Step("src/Pages/Mirroring/Dispose.cs:21", "enter method");
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            Trace.Step("src/Pages/Mirroring/Dispose.cs:23", "enter if");
             return;
         }
         _audioPresenter.Dispose();

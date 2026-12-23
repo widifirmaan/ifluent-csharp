@@ -20,16 +20,13 @@ public partial class MirroringPage
 {
     private void EnsureScrollPumpRunning()
     {
-        Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:22", "enter method");
         if (_scrollPumpTimer is null)
         {
-            Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:24", "enter if");
             _scrollPumpTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
             _scrollPumpTimer.Tick += (_, _) =>
             {
                 if (_closing || !Mirror.IsConnected || _pointerDown || Mirror.IsIphoneLocked || Mirror.IsUnlocking)
                 {
-                    Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:29", "enter if");
                     CancelActiveTrackpadScroll();
                     return;
                 }
@@ -39,25 +36,21 @@ public partial class MirroringPage
                 var cmdH = _scrollPlannerH.Step(now);
                 if (cmd.Kind != ScrollActionKind.None)
                 {
-                    Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:38", "enter if");
                     _ = Mirror.ExecuteScrollCommandAsync(cmd);
                 }
                 if (cmdH.Kind != ScrollActionKind.None)
                 {
-                    Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:42", "enter if");
                     _ = Mirror.ExecuteScrollCommandAsync(cmdH with { Horizontal = true });
                 }
                 if (cmd.Kind == ScrollActionKind.None && cmdH.Kind == ScrollActionKind.None &&
                     !_scrollPlanner.IsActive && !_scrollPlannerH.IsActive)
                 {
-                    Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:47", "enter if");
                     _scrollPumpTimer.Stop();
                 }
             };
         }
         if (!_scrollPumpTimer.IsEnabled)
         {
-            Trace.Step("src/Pages/Mirroring/EnsureScrollPumpRunning.cs:53", "enter if");
             _scrollPumpTimer.Start();
         }
     }

@@ -21,23 +21,18 @@ public sealed partial class MirroringController : IAsyncDisposable
     // bila frame berhenti mengalir terlalu lama (tanpa memutus sesi; putusnya koneksi dideteksi liveness HTTP/2).
     private async Task RunDisplayLockMonitorLoopAsync(DisplayMediaStreamSession activeDisplay, CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:23", "enter method");
         bool everPresented = false;
         long lastPresented = _presenter.FramesPresented;
         long lastProgressMs = Environment.TickCount64;
         long lastKeyframeRequestMs = 0;
         try
         {
-            Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:29", "enter try");
             while (!ct.IsCancellationRequested && !_app.IsShuttingDown && ReferenceEquals(_displaySession, activeDisplay))
             {
-                Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:31", "enter while");
-                Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:32", "before await");
                 // Poll faster until the first frame is on screen so keyframe retries stay responsive.
                 await Task.Delay(everPresented ? 1000 : 250, ct).ConfigureAwait(false);
                 if (!ReferenceEquals(_displaySession, activeDisplay) || _app.IsShuttingDown)
                 {
-                    Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:34", "enter if");
                     break;
                 }
                 _presenter.PollBlackScreenCheck();
@@ -46,13 +41,11 @@ public sealed partial class MirroringController : IAsyncDisposable
                 long presented = _presenter.FramesPresented;
                 if (presented != lastPresented)
                 {
-                    Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:42", "enter if");
                     lastPresented = presented;
                     lastProgressMs = now;
                     lastKeyframeRequestMs = 0;
                     if (presented > 0)
                     {
-                        Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:47", "enter if");
                         everPresented = true;
                     }
                     continue;
@@ -60,7 +53,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 
                 if (IsIphoneLocked || IsUnlocking || _presenter.IsExternalBlackScreenLocked)
                 {
-                    Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:54", "enter if");
                     lastProgressMs = now;
                     lastKeyframeRequestMs = 0;
                     continue;
@@ -74,10 +66,8 @@ public sealed partial class MirroringController : IAsyncDisposable
                 if (stalledMs >= keyframeThresholdMs &&
                     (lastKeyframeRequestMs == 0 || now - lastKeyframeRequestMs >= keyframeRetryMs))
                 {
-                    Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:64", "enter if");
                     if (lastKeyframeRequestMs == 0 || now - lastKeyframeRequestMs >= 60000)
                     {
-                        Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:66", "enter if");
                         _app.Log($"[Display] No new frame for {stalledMs / 1000.0:F1}s (frames={presented}, locked={IsIphoneLocked}, dimmed={IsScreenDimmed}, unlocking={IsUnlocking}); requesting keyframe...");
                     }
                     lastKeyframeRequestMs = now;
@@ -87,11 +77,9 @@ public sealed partial class MirroringController : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:75", "enter catch");
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/RunDisplayLockMonitorLoopAsync.cs:78", "enter catch");
             _app.Log($"[Display] Lock monitor loop failed: {ex.Message}");
         }
     }

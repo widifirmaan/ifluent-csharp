@@ -61,7 +61,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 
     public MirroringController(AppController app)
     {
-        Trace.Step("src/Pages/Mirroring/MirroringController.cs:64", "enter method");
         _app = app;
         _ui = app.Ui;
         _vault = app.Vault;

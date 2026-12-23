@@ -20,40 +20,30 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Proses ini menjaga iOS tetap percaya ada keyboard eksternal selama sesi hidup (supaya on-screen keyboard tidak muncul).
     private async Task RunKeyboardPresenceLoopAsync(HidController hid, IphoneSession session, CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:22", "enter method");
         try
         {
-            Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:24", "enter try");
             while (!ct.IsCancellationRequested)
             {
-                Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:26", "enter while");
-                Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:27", "before await");
                 await Task.Delay(KeyboardPresencePulseMs, ct).ConfigureAwait(false);
                 if (!ReferenceEquals(Volatile.Read(ref _hid), hid) || !ReferenceEquals(_session, session))
                 {
-                    Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:29", "enter if");
                     return;
                 }
                 try
                 {
-                    Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:33", "enter try");
-                    Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:34", "before await");
                     await hid.PulseKeyboardPresenceAsync(ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:37", "enter catch");
                     return;
                 }
                 catch
                 {
-                    Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:41", "enter catch");
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            Trace.Step("src/Pages/Mirroring/RunKeyboardPresenceLoopAsync.cs:46", "enter catch");
         }
     }
 }

@@ -22,8 +22,6 @@ public partial class MirroringPage
     // modal koneksi, blur privacy/lock, modal progress clipboard, dan tombol bottom bar.
     public void RefreshUi()
     {
-        Trace.Step("src/Pages/Mirroring/RefreshUi.cs:24", "enter method");
-        Trace.Step("src/Pages/Mirroring/RefreshUi.cs:25", "check if");
         if (_closing) return;
         bool connected = Mirror.IsConnected;
         bool streamReady = Mirror.IsMirrorStreamReady;
@@ -37,13 +35,11 @@ public partial class MirroringPage
         LockedPrivacyModal.Glyph = "\uE72E";
         if (Mirror.IsUnlocking)
         {
-            Trace.Step("src/Pages/Mirroring/RefreshUi.cs:37", "enter if");
             LockedPrivacyModal.Title = "Unlocking iPhone...";
             LockedPrivacyModal.Message = "Waking screen and entering saved passcode.";
         }
         else if (lockedOverlay)
         {
-            Trace.Step("src/Pages/Mirroring/RefreshUi.cs:42", "enter else if");
             LockedPrivacyModal.Title = "iPhone Locked";
             LockedPrivacyModal.Message = "Screen blurred for privacy. Click Unlock below to resume.";
         }
@@ -94,7 +90,6 @@ public partial class MirroringPage
         ClipboardTransferModal.Visibility = transferVisible ? Visibility.Visible : Visibility.Collapsed;
         if (transferVisible)
         {
-            Trace.Step("src/Pages/Mirroring/RefreshUi.cs:86", "enter if");
             ClipboardTransferModal.Glyph = string.Empty;
             ClipboardTransferModal.Title = Mirror.ClipboardTransferTitle;
             ClipboardTransferModal.Message = Mirror.ClipboardTransferDetail;
@@ -121,7 +116,6 @@ public partial class MirroringPage
 
         if (streamReady && !_wasConnected && Visibility == Visibility.Visible)
         {
-            Trace.Step("src/Pages/Mirroring/RefreshUi.cs:112", "enter if");
             TouchOverlay.Focus(FocusState.Programmatic);
         }
         _wasConnected = streamReady;

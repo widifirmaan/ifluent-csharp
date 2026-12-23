@@ -19,13 +19,11 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void OnVideoAccessUnitReceived(VideoAccessUnit au)
     {
-        Trace.Step("src/Pages/Mirroring/OnVideoAccessUnitReceived.cs:21", "enter method");
         if (!_hasFirstVideoFrame && au.IsKeyframe)
         {
             // The stream opens with P-frames that a fresh decoder must drop. Reporting ready on
             // those hid the connection modal and showed a black mirror for seconds while touch
             // was already working. Wait for the first keyframe instead.
-            Trace.Step("src/Pages/Mirroring/OnVideoAccessUnitReceived.cs:23", "enter if");
             _hasFirstVideoFrame = true;
             RaiseStateChanged();
         }

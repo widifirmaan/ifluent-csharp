@@ -14,7 +14,6 @@ public partial class OnboardingController
     // Jika setup belum selesai, flow dibatalkan dan status kembali idle/error.
     public void HandleDetached(uint detachedDeviceId)
     {
-        Trace.Step("src/Pages/Onboarding/HandleDetached.cs:16", "enter method");
         string? unpluggedUdid;
         bool readyForWifi;
         bool declined;
@@ -22,10 +21,8 @@ public partial class OnboardingController
 
         lock (_sync)
         {
-            Trace.Step("src/Pages/Onboarding/HandleDetached.cs:23", "enter lock");
             if (_activeUsbDeviceId != detachedDeviceId)
             {
-                Trace.Step("src/Pages/Onboarding/HandleDetached.cs:25", "enter if");
                 return;
             }
             unpluggedUdid = _activeUsbUdid;
@@ -42,31 +39,25 @@ public partial class OnboardingController
 
         if (readyForWifi)
         {
-            Trace.Step("src/Pages/Onboarding/HandleDetached.cs:41", "enter if");
             _app.Log($"[USB] Unplugged DeviceID={detachedDeviceId}. Switching to Wi-Fi...");
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    Trace.Step("src/Pages/Onboarding/HandleDetached.cs:46", "enter try");
                     bool connected = await HandleUsbDetachedAsync(unpluggedUdid).ConfigureAwait(false);
                     if (!connected && !_app.IsShuttingDown)
                     {
-                        Trace.Step("src/Pages/Onboarding/HandleDetached.cs:49", "enter if");
                         _app.Log("[USB] Post-unplug Wi-Fi handoff did not connect; leaving session idle.");
                     }
                 }
                 catch (OperationCanceledException)
                 {
-                    Trace.Step("src/Pages/Onboarding/HandleDetached.cs:54", "enter catch");
                 }
                 catch (Exception ex)
                 {
-                    Trace.Step("src/Pages/Onboarding/HandleDetached.cs:57", "enter catch");
                     _app.Log($"[USB] Post-unplug Wi-Fi handoff failed: {ex.Message}");
                     if (!_app.IsShuttingDown)
                     {
-                        Trace.Step("src/Pages/Onboarding/HandleDetached.cs:60", "enter if");
                         _app.Mirror.SetExternalStatus(ConnectionPhase.Idle, string.Empty, 0);
                     }
                 }
@@ -76,13 +67,11 @@ public partial class OnboardingController
 
         if (ctsToCancel is not null)
         {
-            Trace.Step("src/Pages/Onboarding/HandleDetached.cs:70", "enter if");
             try { ctsToCancel.Cancel(); } catch { }
         }
 
         if (!declined && _app.Mirror.IsConnected == false && !_app.IsShuttingDown)
         {
-            Trace.Step("src/Pages/Onboarding/HandleDetached.cs:76", "enter if");
             const string abortedMsg = "USB disconnected during pairing setup. Plug your iPhone back into USB to restart from the beginning.";
             _app.Mirror.SetExternalStatus(ConnectionPhase.Error, abortedMsg, 0);
             _app.RaiseBanner(abortedMsg, BannerKind.Warning);

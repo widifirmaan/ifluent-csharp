@@ -20,10 +20,8 @@ public partial class MirroringPage
 {
     private void EndPointerTouch(PointerRoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Mirroring/EndPointerTouch.cs:22", "enter method");
         if (!_pointerDown)
         {
-            Trace.Step("src/Pages/Mirroring/EndPointerTouch.cs:24", "enter if");
             return;
         }
         e.Handled = true;

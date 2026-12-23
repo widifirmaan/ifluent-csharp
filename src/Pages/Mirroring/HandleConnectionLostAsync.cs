@@ -21,29 +21,23 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Jika faultedSession adalah stream aktif, sesi dianggap hilang dan di-teardown.
     public async Task HandleConnectionLostAsync(string reason, string userMessage, DisplayMediaStreamSession? faultedSession = null)
     {
-        Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:23", "enter method");
         if (!await _transitionLock.WaitAsync(TimeSpan.FromMilliseconds(2000)).ConfigureAwait(false))
         {
-            Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:25", "enter if");
             return;
         }
         try
         {
-            Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:29", "enter try");
             if (_app.IsShuttingDown)
             {
-                Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:31", "enter if");
                 return;
             }
             if (faultedSession is not null && _displaySession is not null && !ReferenceEquals(_displaySession, faultedSession))
             {
-                Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:35", "enter if");
                 return;
             }
             var session = _session;
             if (session is null)
             {
-                Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:40", "enter if");
                 return;
             }
 
@@ -52,14 +46,12 @@ public sealed partial class MirroringController : IAsyncDisposable
             SetStatus(ConnectionPhase.Error, userMessage, 0);
             _app.Log($"[Session] Lost connection to iPhone: {reason}");
 
-            Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:49", "before await");
             await TeardownLocked(allowAutoLock: false, fastShutdown: true).ConfigureAwait(false);
             _app.RefreshSavedDevices();
             RaiseStateChanged();
         }
         finally
         {
-            Trace.Step("src/Pages/Mirroring/HandleConnectionLostAsync.cs:54", "enter finally");
             _transitionLock.Release();
         }
     }

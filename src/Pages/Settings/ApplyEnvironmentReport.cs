@@ -13,7 +13,6 @@ public partial class SettingsPage
 {
     private void ApplyEnvironmentReport(EnvironmentReport report)
     {
-        Trace.Step("src/Pages/Settings/ApplyEnvironmentReport.cs:15", "enter method");
         DiagUsbmuxText.Text = report.UsbmuxAvailable ? "usbmuxd: Installed" : "usbmuxd: Missing (USB disabled)";
         DiagHevcText.Text = report.HevcAvailable ? "HEVC: Installed" : "HEVC: Missing";
         DiagH264Text.Text = report.H264Available ? "H.264: Installed" : "H.264: Missing";

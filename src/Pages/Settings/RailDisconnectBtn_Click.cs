@@ -13,8 +13,6 @@ public partial class SettingsPage
 {
     private async void RailDisconnectBtn_Click(object sender, RoutedEventArgs e)
     {
-        Trace.Step("src/Pages/Settings/RailDisconnectBtn_Click.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/RailDisconnectBtn_Click.cs:16", "check if");
         if (_app is null) return;
         try { await _app.Mirror.DisconnectAsync(); }
         catch (Exception ex) { _app.RaiseBanner($"Disconnect error: {ex.Message}", BannerKind.Warning); }

@@ -14,15 +14,12 @@ public partial class OnboardingController
     // Jika belum, workflow onboarding baru dijalankan di background.
     public void HandleAttached(uint deviceId, string udid)
     {
-        Trace.Step("src/Pages/Onboarding/HandleAttached.cs:16", "enter method");
         CancellationTokenSource? staleCtsToCancel = null;
         CancellationTokenSource flowCts;
         lock (_sync)
         {
-            Trace.Step("src/Pages/Onboarding/HandleAttached.cs:20", "enter lock");
             if (_usbDeclinedOnCurrentPlug && string.Equals(_activeUsbUdid, udid, StringComparison.OrdinalIgnoreCase))
             {
-                Trace.Step("src/Pages/Onboarding/HandleAttached.cs:22", "enter if");
                 _activeUsbDeviceId = deviceId;
                 return;
             }
@@ -33,7 +30,6 @@ public partial class OnboardingController
             }
             if (_activeUsbDeviceId == deviceId && _usbReadyForUnplugWifi)
             {
-                Trace.Step("src/Pages/Onboarding/HandleAttached.cs:32", "enter if");
                 return;
             }
 
@@ -49,7 +45,6 @@ public partial class OnboardingController
 
         if (staleCtsToCancel is not null)
         {
-            Trace.Step("src/Pages/Onboarding/HandleAttached.cs:47", "enter if");
             try { staleCtsToCancel.Cancel(); } catch { }
         }
         _app.Log($"[USB] Attached {AppController.ShortUdid(udid)} (DeviceID={deviceId}).");

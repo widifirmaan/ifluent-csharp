@@ -15,7 +15,6 @@ public sealed partial class CenterModal : UserControl
 
     public CenterModal()
     {
-        Trace.Step("src/Controls/CenterModal.xaml.cs:17", "enter method");
         InitializeComponent();
     }
 

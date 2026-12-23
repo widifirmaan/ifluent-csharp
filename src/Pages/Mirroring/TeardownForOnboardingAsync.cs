@@ -20,21 +20,16 @@ public sealed partial class MirroringController : IAsyncDisposable
     // Proses ini memutus sesi wireless yang sedang aktif sebelum setup USB dimulai (tanpa auto-lock).
     public async Task TeardownForOnboardingAsync(CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/TeardownForOnboardingAsync.cs:22", "enter method");
         // Abort any in-flight Wi-Fi (re)connect started before USB was plugged, otherwise it can finish
         // after teardown and re-attach live services (briefly showing the auto-unlock modal).
         CancelInFlightConnect();
-        Trace.Step("src/Pages/Mirroring/TeardownForOnboardingAsync.cs:23", "before await");
         await _transitionLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Trace.Step("src/Pages/Mirroring/TeardownForOnboardingAsync.cs:25", "enter try");
-            Trace.Step("src/Pages/Mirroring/TeardownForOnboardingAsync.cs:26", "before await");
             await TeardownLocked(allowAutoLock: false).ConfigureAwait(false);
         }
         finally
         {
-            Trace.Step("src/Pages/Mirroring/TeardownForOnboardingAsync.cs:29", "enter finally");
             _transitionLock.Release();
         }
     }

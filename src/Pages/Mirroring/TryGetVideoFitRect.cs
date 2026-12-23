@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private bool TryGetVideoFitRect(double panelW, double panelH, out double fitLeft, out double fitTop, out double fitW, out double fitH)
     {
-        Trace.Step("src/Pages/Mirroring/TryGetVideoFitRect.cs:22", "enter method");
         fitLeft = 0;
         fitTop = 0;
         fitW = panelW;
@@ -29,7 +28,6 @@ public partial class MirroringPage
         var (vidW, vidH) = Mirror.Presenter.CurrentVideoSize;
         if (vidW == 0 || vidH == 0)
         {
-            Trace.Step("src/Pages/Mirroring/TryGetVideoFitRect.cs:30", "enter if");
             vidW = 1179;
             vidH = 2556;
         }
@@ -38,13 +36,11 @@ public partial class MirroringPage
         double dstAspect = panelW / panelH;
         if (srcAspect > dstAspect)
         {
-            Trace.Step("src/Pages/Mirroring/TryGetVideoFitRect.cs:38", "enter if");
             fitW = panelW;
             fitH = panelW / srcAspect;
         }
         else
         {
-            Trace.Step("src/Pages/Mirroring/TryGetVideoFitRect.cs:43", "enter else");
             fitH = panelH;
             fitW = panelH * srcAspect;
         }

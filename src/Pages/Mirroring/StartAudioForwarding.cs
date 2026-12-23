@@ -9,7 +9,6 @@ public sealed partial class MirroringController
     // Jika stream audio CoreDevice tidak aktif atau waveOut gagal dibuka, status forwarding tetap false dan alasannya dicatat.
     private void StartAudioForwarding(AppPreferencesData prefs)
     {
-        Trace.Step("src/Pages/Mirroring/StartAudioForwarding.cs:11", "enter method");
         if (_displaySession is not { IsAudioStreamActive: true })
         {
             _app.Log($"[Audio] CoreDevice audio stream unavailable: {_displaySession?.AudioStartupError ?? "inactive"}");
@@ -17,7 +16,6 @@ public sealed partial class MirroringController
         }
         if (_isAudioForwardedToPc && _audioPresenter.IsActive)
         {
-            Trace.Step("src/Pages/Mirroring/StartAudioForwarding.cs:18", "enter if");
             return;
         }
 
@@ -26,7 +24,6 @@ public sealed partial class MirroringController
 
         if (!_audioPresenter.Start())
         {
-            Trace.Step("src/Pages/Mirroring/StartAudioForwarding.cs:26", "enter if");
             _app.Log($"[Audio] Failed to start PC audio output: {_audioPresenter.LastError ?? "unknown"}");
             _isAudioForwardedToPc = false;
             return;

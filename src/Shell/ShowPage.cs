@@ -9,10 +9,8 @@ public partial class MainWindow
 {
     private void ShowPage(bool showMirror, bool showSettings)
     {
-        Trace.Step("src/ShowPage.cs:23", "enter method");
         if (!showMirror)
         {
-            Trace.Step("src/ShowPage.cs:25", "enter if");
             MirrorPage.CancelActiveTrackpadScroll();
         }
         MirrorPage.Visibility = showMirror ? Visibility.Visible : Visibility.Collapsed;
@@ -20,22 +18,18 @@ public partial class MainWindow
 
         if (showMirror)
         {
-            Trace.Step("src/ShowPage.cs:33", "enter if");
             MirrorPage.OnShown();
         }
         else
         {
-            Trace.Step("src/ShowPage.cs:37", "enter else");
             MirrorPage.OnHidden();
         }
         if (showSettings)
         {
-            Trace.Step("src/ShowPage.cs:45", "enter if");
             SettingsPage.OnShown();
         }
         else
         {
-            Trace.Step("src/ShowPage.cs:49", "enter else");
             SettingsPage.OnHidden();
         }
     }

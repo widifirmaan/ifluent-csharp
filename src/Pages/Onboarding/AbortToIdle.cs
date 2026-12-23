@@ -11,14 +11,11 @@ public partial class OnboardingController
 {
     private void AbortToIdle()
     {
-        Trace.Step("src/Pages/Onboarding/AbortToIdle.cs:13", "enter method");
         lock (_sync)
         {
-            Trace.Step("src/Pages/Onboarding/AbortToIdle.cs:16", "enter lock");
             _usbReadyForUnplugWifi = false;
             if (_activeUsbDeviceId is not null)
             {
-                Trace.Step("src/Pages/Onboarding/AbortToIdle.cs:19", "enter if");
                 _usbDeclinedOnCurrentPlug = true;
             }
         }

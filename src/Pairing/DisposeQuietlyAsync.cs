@@ -12,11 +12,9 @@ public sealed partial class PairingFlow
 {
     private static async Task DisposeQuietlyAsync(IDisposable? disposable, Stream? stream)
     {
-        Trace.Step("src/DisposeQuietlyAsync.cs:14", "enter method");
         try { disposable?.Dispose(); } catch { }
         if (stream is not null)
         {
-            Trace.Step("src/DisposeQuietlyAsync.cs:17", "enter if");
             try { await stream.DisposeAsync().ConfigureAwait(false); } catch { }
         }
     }

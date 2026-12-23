@@ -19,15 +19,12 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     public async Task ConnectWifiManualAsync(string udid, bool forceTailscaleOverride = false)
     {
-        Trace.Step("src/Pages/Mirroring/ConnectWifiManualAsync.cs:21", "enter method");
         var rec = _vault.LoadDevice(udid);
         if (rec is null)
         {
-            Trace.Step("src/Pages/Mirroring/ConnectWifiManualAsync.cs:24", "enter if");
             _app.RaiseBanner("Device record not found. Connect via USB first.", BannerKind.Warning);
             return;
         }
-        Trace.Step("src/Pages/Mirroring/ConnectWifiManualAsync.cs:28", "before await");
         await ConnectWifiRecordAsync(rec, maxAttempts: 1, forceTailscaleOverride).ConfigureAwait(false);
     }
 }

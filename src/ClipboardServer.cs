@@ -36,7 +36,6 @@ public sealed partial class ClipboardServer : IAsyncDisposable
 
     public ClipboardServer(IphoneSession session, WindowsClipboardBridge pcBridge, ClipboardInboxWriter? inbox = null)
     {
-        Trace.Step("src/ClipboardServer.cs:39", "enter method");
         _session = session;
         _pcBridge = pcBridge;
         _inbox = inbox ?? new ClipboardInboxWriter(AppData.Root);

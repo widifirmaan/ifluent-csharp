@@ -20,7 +20,6 @@ public partial class MirroringPage
 {
     private void OnVideoSizeChanged((uint Width, uint Height) size)
     {
-        Trace.Step("src/Pages/Mirroring/OnVideoSizeChanged.cs:22", "enter method");
         _reanchorVerifyBudget = 2;
         Host.SetLandscapeMode(size.Width > size.Height);
         Host.FitWindowToVideoAspect();

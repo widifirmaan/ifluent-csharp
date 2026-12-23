@@ -13,7 +13,6 @@ public sealed partial class PairingFlow
     private async Task<PairingRecord> PairViaUsbLockdownAsync(
         uint usbDeviceId, string udid, string systemBuid, CancellationToken ct)
     {
-        Trace.Step("src/PairViaUsbLockdownAsync.cs:15", "enter method");
         // Proses ini membuka port Lockdown (62078) lewat USB lalu menjalankan Pair berulang kali.
         // Jika iPhone masih terkunci atau belum menekan Trust, Pair akan dicoba lagi tiap ~1.2 detik.
         // Jika user menolak atau waktu habis, LockdownException dilempar ke pemanggil.

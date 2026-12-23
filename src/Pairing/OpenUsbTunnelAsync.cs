@@ -13,7 +13,6 @@ public sealed partial class PairingFlow
 {
     private async Task<(UserspaceIpv6TunnelStack Stack, RsdHandshake Rsd)> OpenUsbTunnelAsync(UsbDevice device, CancellationToken ct)
     {
-        Trace.Step("src/OpenUsbTunnelAsync.cs:15", "enter method");
         // Proses ini memasang Personalized DDI (jika versi iOS memerlukannya), lalu membuka CoreDeviceProxy
         // lewat USB, melakukan handshake CDTunnel, dan memverifikasi RSD.
         // Jika salah satu tahap gagal, stack tunnel dibersihkan dan user diminta memeriksa internet / unlock iPhone.
@@ -21,11 +20,8 @@ public sealed partial class PairingFlow
         UserspaceIpv6TunnelStack? stack = null;
         try
         {
-            Trace.Step("src/OpenUsbTunnelAsync.cs:22", "enter try");
             if (ddiKind == DdiKind.Personalized)
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:24", "enter if");
-                Trace.Step("src/OpenUsbTunnelAsync.cs:25", "before await");
                 await MountPersonalizedDdiAsync(device, ct).ConfigureAwait(false);
             }
 
@@ -37,13 +33,10 @@ public sealed partial class PairingFlow
             CdTunnel cdTunnel;
             try
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:35", "enter try");
                 cdTunnel = await CdTunnel.HandshakeAsync(cdpStream, ct).ConfigureAwait(false);
             }
             catch
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:39", "enter catch");
-                Trace.Step("src/OpenUsbTunnelAsync.cs:40", "before await");
                 await cdpStream.DisposeAsync().ConfigureAwait(false);
                 throw;
             }
@@ -56,8 +49,6 @@ public sealed partial class PairingFlow
 
             if (ddiKind == DdiKind.Cryptex)
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:51", "enter if");
-                Trace.Step("src/OpenUsbTunnelAsync.cs:52", "before await");
                 await EnsureCryptexDdiInstalledAsync(stack, rsd, ct).ConfigureAwait(false);
             }
 
@@ -65,16 +56,12 @@ public sealed partial class PairingFlow
         }
         catch (Exception ex)
         {
-            Trace.Step("src/OpenUsbTunnelAsync.cs:58", "enter catch");
             if (stack is not null)
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:60", "enter if");
-                Trace.Step("src/OpenUsbTunnelAsync.cs:61", "before await");
                 await stack.DisposeAsync().ConfigureAwait(false);
             }
             if (ex is OperationCanceledException or ActionRequiredException)
             {
-                Trace.Step("src/OpenUsbTunnelAsync.cs:64", "enter if");
                 throw;
             }
             throw new ActionRequiredException(

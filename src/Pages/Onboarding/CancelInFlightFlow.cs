@@ -11,17 +11,14 @@ public partial class OnboardingController
 {
     public void CancelInFlightFlow(bool resetDeclinedFlag)
     {
-        Trace.Step("src/Pages/Onboarding/CancelInFlightFlow.cs:13", "enter method");
         CancellationTokenSource? toCancel;
         lock (_sync)
         {
-            Trace.Step("src/Pages/Onboarding/CancelInFlightFlow.cs:16", "enter lock");
             toCancel = _flowCts;
             _flowCts = null;
             _usbReadyForUnplugWifi = false;
             if (resetDeclinedFlag)
             {
-                Trace.Step("src/Pages/Onboarding/CancelInFlightFlow.cs:21", "enter if");
                 _usbDeclinedOnCurrentPlug = false;
                 _activeUsbDeviceId = null;
                 _activeUsbUdid = null;
@@ -29,7 +26,6 @@ public partial class OnboardingController
         }
         if (toCancel is not null)
         {
-            Trace.Step("src/Pages/Onboarding/CancelInFlightFlow.cs:28", "enter if");
             try { toCancel.Cancel(); } catch { }
         }
     }

@@ -13,13 +13,10 @@ public partial class SettingsPage
 {
     private void LoadPreferencesToUi()
     {
-        Trace.Step("src/Pages/Settings/LoadPreferencesToUi.cs:15", "enter method");
-        Trace.Step("src/Pages/Settings/LoadPreferencesToUi.cs:16", "check if");
         if (_app is null) return;
         _syncingUi = true;
         try
         {
-            Trace.Step("src/Pages/Settings/LoadPreferencesToUi.cs:19", "enter try");
             var prefs = _app.Preferences.Current;
             AutoForwardAudioToggle.IsOn = prefs.AutoForwardAudioOnConnect;
             AutoDimScreenToggle.IsOn = prefs.AutoDimScreenOnConnect;
@@ -33,7 +30,6 @@ public partial class SettingsPage
         }
         finally
         {
-            Trace.Step("src/Pages/Settings/LoadPreferencesToUi.cs:34", "enter finally");
             _syncingUi = false;
         }
     }

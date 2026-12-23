@@ -12,16 +12,13 @@ public partial class InputForwarder
     // Jika iPhone terkunci atau sedang unlock, sentuhan diabaikan; blur privacy dilepas saat sentuhan pertama.
     public Task SendTouchAsync(bool touching, double normX, double normY, bool isMove = false)
     {
-        Trace.Step("src/Pages/Mirroring/SendTouchAsync.cs:14", "enter method");
         if (_hid() is null || _isBlocked())
         {
-            Trace.Step("src/Pages/Mirroring/SendTouchAsync.cs:16", "enter if");
             return Task.CompletedTask;
         }
 
         if (touching && _presenter().IsPrivacyBlurred && !_isBlocked())
         {
-            Trace.Step("src/Pages/Mirroring/SendTouchAsync.cs:21", "enter if");
             _presenter().SetPrivacyBlur(false);
             _stateChanged();
         }
@@ -32,7 +29,6 @@ public partial class InputForwarder
         {
             if (isMove && moveSeq != Volatile.Read(ref _pendingTouchMoveSeq))
             {
-                Trace.Step("src/Pages/Mirroring/SendTouchAsync.cs:31", "enter if");
                 return Task.CompletedTask;
             }
             if (_hid() is not { } hid)

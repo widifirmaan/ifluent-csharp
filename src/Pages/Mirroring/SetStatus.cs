@@ -19,7 +19,6 @@ public sealed partial class MirroringController : IAsyncDisposable
 {
     private void SetStatus(ConnectionPhase phase, string msg, int pct)
     {
-        Trace.Step("src/Pages/Mirroring/SetStatus.cs:21", "enter method");
         _phase = phase;
         _statusMessage = msg;
         _progressPercent = pct;

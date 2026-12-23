@@ -11,7 +11,6 @@ public sealed class AutoUnlockPin
 
     public AutoUnlockPin(Action<string> log)
     {
-        Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:13", "enter method");
         _log = log;
     }
 
@@ -23,28 +22,23 @@ public sealed class AutoUnlockPin
         StoredDevicePin pin,
         CancellationToken ct)
     {
-        Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:24", "enter method");
         if (pin.NoPin || string.IsNullOrWhiteSpace(pin.Pin))
         {
-            Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:26", "enter if");
             return false;
         }
 
         try
         {
-            Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:31", "enter try");
             bool ok = await hid.TryAutoUnlockWithPinAsync(pin.Pin, pin.NoPin, ct, _log).ConfigureAwait(false);
             _log(ok ? "[AutoUnlock] Executed 1-shot PIN unlock sequence." : "[AutoUnlock] PIN unlock did not complete.");
             return ok;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:37", "enter catch");
             throw;
         }
         catch (Exception ex)
         {
-            Trace.Step("src/Pages/Mirroring/autoUnlockPin.cs:41", "enter catch");
             _log($"[AutoUnlock] Failed: {ex.Message}");
             return false;
         }

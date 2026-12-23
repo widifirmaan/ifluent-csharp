@@ -13,7 +13,6 @@ public partial class SettingsPage
 {
     private static void LaunchUrl(string url)
     {
-        Trace.Step("src/Pages/Settings/LaunchUrl.cs:15", "enter method");
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 }
