@@ -19,7 +19,6 @@ public sealed record EnvironmentDependencyStatus(
 
 public static partial class EnvironmentDiagnostics
 {
-    public const string UsbmuxHost = "127.0.0.1";
     public const int UsbmuxPort = 27015;
 
     private const uint ScManagerConnect = 0x0001;

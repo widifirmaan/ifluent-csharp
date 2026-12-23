@@ -8,7 +8,6 @@ namespace IphoneFluent.AppleProtocol.Services;
 public sealed class NotificationProxyClient : IAsyncDisposable, IDisposable
 {
     public const string RsdServiceName = "com.apple.mobile.notification_proxy.remote";
-    public const string InsecureRsdServiceName = "com.apple.mobile.insecure_notification_proxy.remote";
 
     private readonly RemoteXpcClient _xpc;
     private readonly SemaphoreSlim _sendLock = new(1, 1);

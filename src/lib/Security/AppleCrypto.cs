@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Org.BouncyCastle.Crypto.Agreement;
@@ -125,9 +124,4 @@ public static class AppleCrypto
 
     public static string CreateUuidV3DnsUpper(string name) =>
         CreateUuidV3Dns(name).ToUpperInvariant();
-
-    // Returns the case-preserving Windows DNS hostname (ComputerNameDnsHostname = 1), matching Python/Rust host_identifier() case sensitivity rather than uppercased MachineName.
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool GetComputerNameExW(int nameType, [Out] char[] lpBuffer, ref uint nSize);
 }

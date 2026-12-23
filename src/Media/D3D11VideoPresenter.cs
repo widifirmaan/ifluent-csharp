@@ -22,19 +22,6 @@ public readonly record struct VideoCropRect(int Left, int Top, int Right, int Bo
 }
 
 /// <summary>
-/// Diagnostic summary of decoder and presenter capabilities.
-/// </summary>
-public sealed record VideoPresenterStats(
-    string DecoderMode,
-    bool IsHardwareDecoder,
-    uint CodedWidth,
-    uint CodedHeight,
-    uint DisplayWidth,
-    uint DisplayHeight,
-    long FramesDecoded,
-    long FramesPresented);
-
-/// <summary>
 /// Hardware-accelerated Media Foundation (HEVC / H.264) + D3D11 VideoProcessor presenter
 /// driving a WinUI 3 <c>SwapChainPanel</c> at sub-frame latency.
 /// Falls back cleanly to software Media Foundation decoding + dynamic NV12 upload on

@@ -41,8 +41,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
     private int _pumpStarted;
     private Task? _pumpTask;
     private Exception? _faultException;
-    private long _pingAcksSent;
-    private long _windowUpdatesSent;
     private bool _disposed;
     private int _disposeStarted;
 
@@ -65,8 +63,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
 
     public bool IsFaulted => Volatile.Read(ref _faultException) is not null;
     public string? FaultReason => _faultException?.Message;
-    public long PingAcksSent => Interlocked.Read(ref _pingAcksSent);
-    public long WindowUpdatesSent => Interlocked.Read(ref _windowUpdatesSent);
 
     // Starts a dedicated background HTTP/2 reader loop so incoming PINGs, SETTINGS, WINDOW_UPDATEs, GOAWAYs, and server XPC messages are handled continuously even when no caller is actively blocked in ReceiveAsync.
     public void StartBackgroundPump()
@@ -676,7 +672,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
             case Http2Frame.PingFrame pf when (pf.Flags & 0x01) == 0:
                 await WriteFrameDirectAsync(Http2Codec.SerializePing(pf.OpaqueData, flags: 0x01), ct)
                     .ConfigureAwait(false);
-                Interlocked.Increment(ref _pingAcksSent);
                 break;
 
             case Http2Frame.PingFrame pf when (pf.Flags & 0x01) != 0:
@@ -758,7 +753,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
                         Http2Codec.SerializeWindowUpdate(0, len),
                         Http2Codec.SerializeWindowUpdate(df.StreamId, len),
                         ct).ConfigureAwait(false);
-                    Interlocked.Add(ref _windowUpdatesSent, 2);
                 }
                 break;
         }
@@ -906,27 +900,6 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
         waiters.Clear();
     }
 
-    private static ReadOnlyMemory<byte> StripXpcWrapperPrefix(byte[] buf, out bool stripped)
-    {
-        stripped = false;
-        if (buf.Length < XpcMessage.HeaderSize)
-        {
-            return buf;
-        }
-        uint magic = BinaryPrimitives.ReadUInt32LittleEndian(buf.AsSpan(0, 4));
-        if (magic != XpcMessage.Magic)
-        {
-            return buf;
-        }
-        ulong bodyLen = BinaryPrimitives.ReadUInt64LittleEndian(buf.AsSpan(8, 8));
-        ulong wrapperLen = XpcMessage.HeaderSize + bodyLen;
-        if ((ulong)buf.Length < wrapperLen)
-        {
-            return buf;
-        }
-        stripped = true;
-        return buf.AsMemory((int)wrapperLen);
-    }
 
     public void Dispose()
     {

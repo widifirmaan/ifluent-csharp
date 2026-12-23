@@ -23,8 +23,6 @@ public enum IndigoButtonKind
     Eject
 }
 
-public readonly record struct TouchscreenContact(byte Identity, bool Touching, ushort X, ushort Y);
-
 // Combines Indigo HID (buttons, keyboard) and UniversalHID (58-byte multitouch mainTouchscreen) with coordinate transform and 1-attempt Auto-Unlock PIN execution.
 public sealed class HidController : IAsyncDisposable
 {
@@ -1485,7 +1483,6 @@ public sealed class TrackpadScrollPlanner
     private long _lastDeltaTickMs;
 
     public bool IsActive => _active;
-    public double CurrentY => _currentY;
     public double AnchorX => _anchorX;
 
     public void AddWheelDelta(int delta, double normalizedX, long nowTickMs)

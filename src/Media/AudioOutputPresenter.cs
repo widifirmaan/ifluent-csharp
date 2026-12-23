@@ -642,16 +642,9 @@ public sealed class AudioOutputPresenter : IDisposable
     private WinMmAudioPlayer? _player;
     private volatile bool _muted;
     private volatile int _volumePercent = 100;
-    private long _packetsReceived;
-    private long _packetsDecoded;
-    private long _framesPlayed;
     private bool _disposed;
 
     public bool IsActive { get { lock (_sync) { return _decoder is not null && _player is { IsOpen: true } && !_disposed; } } }
-    public bool IsDecoderLoaded { get { lock (_sync) { return _decoder is not null; } } }
-    public long PacketsReceived => Interlocked.Read(ref _packetsReceived);
-    public long PacketsDecoded => Interlocked.Read(ref _packetsDecoded);
-    public long FramesPlayed => Interlocked.Read(ref _framesPlayed);
     public string? LastError { get; private set; }
 
     public bool Muted
@@ -720,7 +713,6 @@ public sealed class AudioOutputPresenter : IDisposable
             return;
         }
 
-        Interlocked.Increment(ref _packetsReceived);
         lock (_sync)
         {
             if (_disposed || _decoder is null || _player is null)
@@ -747,8 +739,6 @@ public sealed class AudioOutputPresenter : IDisposable
                     continue;
                 }
 
-                Interlocked.Increment(ref _packetsDecoded);
-
                 Span<short> decoded = _decodeScratch.AsSpan(0, samples);
 
                 if (_muted || _volumePercent <= 0)
@@ -774,10 +764,7 @@ public sealed class AudioOutputPresenter : IDisposable
 
                     if (_batchCount >= BatchSamplesTarget)
                     {
-                        if (_player.WriteSamples(_batchScratch.AsSpan(0, _batchCount)))
-                        {
-                            Interlocked.Add(ref _framesPlayed, _batchCount / ZlaacEldDecoder.DefaultChannels);
-                        }
+                        _player.WriteSamples(_batchScratch.AsSpan(0, _batchCount));
                         _batchCount = 0;
                     }
                 }

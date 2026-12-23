@@ -37,7 +37,6 @@ public sealed record TailscaleStatusSnapshot(
 /// </summary>
 public sealed class TailscaleService
 {
-    public const string WindowsDownloadUrl = "https://tailscale.com/download/windows";
     public const string LatestStableMsiUrl = "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi";
     private const int ErrorCancelledWin32 = 1223;
 

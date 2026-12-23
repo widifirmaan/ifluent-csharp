@@ -22,7 +22,6 @@ public sealed record MdnsDiscoveredEndpoint(
 public static class MdnsDiscovery
 {
     public const string RemotePairingService = "_remotepairing._tcp.local.";
-    public const string AppleMobDev2Service = "_apple-mobdev2._tcp.local.";
     public const int MdnsPort = 5353;
     private static readonly IPAddress MdnsMulticastV4 = IPAddress.Parse("224.0.0.251");
 

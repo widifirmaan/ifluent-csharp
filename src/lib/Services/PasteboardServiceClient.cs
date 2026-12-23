@@ -264,7 +264,6 @@ public static partial class PasteboardUtis
     public const string Heif = "public.heif";
     public const string Pdf = "com.adobe.pdf";
     public const string Zip = "public.zip-archive";
-    public const string PkwareZip = "com.pkware.zip-archive";
     public const string PlainData = "public.data";
     public const string ItemType = "public.item";
     public const string FileUrl = "public.file-url";
