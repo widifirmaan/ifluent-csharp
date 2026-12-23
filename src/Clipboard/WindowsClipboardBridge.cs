@@ -10,25 +10,20 @@ using WinClipboard = Windows.ApplicationModel.DataTransfer.Clipboard;
 
 namespace IphoneFluent.Clipboard;
 
+// What is currently on the PC clipboard, as a single logical item.
+// The three cases are the only shapes Windows clipboard can hold for copy/paste:
+// text, a bitmap (no filename on Windows), or one file (kept byte-for-byte with its original name).
 public abstract record PcClipboardPayload
 {
     public sealed record Text(string Value, bool IsWebLink = false) : PcClipboardPayload;
-    public sealed record Image(byte[] PngBytes, string? SuggestedName = null) : PcClipboardPayload;
-    public sealed record SingleFile(
-        string FileName,
-        string Uti,
-        byte[] Bytes,
-        byte[]? TiffTwin,
-        string? SourceFilePath = null,
-        byte[]? PreviewPngBytes = null) : PcClipboardPayload;
+    public sealed record Image(byte[] Bytes, string? SuggestedName = null) : PcClipboardPayload;
+    public sealed record SingleFile(string FileName, byte[] Bytes, string? SourceFilePath = null) : PcClipboardPayload;
     public sealed record Skipped(string Reason) : PcClipboardPayload;
 }
 
-/// <summary>
-/// Thread-safe Win32 + WinRT Clipboard bridge.
-/// Uses Win32 WM_CLIPBOARDUPDATE + OpenClipboard so background copy/paste in Explorer, Word, or Browsers
-/// works reliably even when the WinUI window is unfocused, with WinRT DataPackage fallback for virtual files.
-/// </summary>
+// Win32 clipboard bridge. Reads and writes CF_UNICODETEXT, CF_DIB/CF_DIBV5/PNG and CF_HDROP directly,
+// so copy/paste works while the window is in the background. No format conversion is done for files:
+// the bytes on disk are what travel to and from the iPhone.
 public sealed class WindowsClipboardBridge
 {
     private const uint CfText = 1;
@@ -132,6 +127,7 @@ public sealed class WindowsClipboardBridge
         _stopped = true;
     }
 
+    // Reads the current PC clipboard. Returns null when the clipboard is empty or unreadable.
     public async Task<PcClipboardPayload?> CaptureCurrentAsync()
     {
         string? filePathToRead = null;
@@ -143,20 +139,11 @@ public sealed class WindowsClipboardBridge
         string? capturedText = null;
         bool isWebLink = false;
 
-        // 1. Primary path: Win32 OpenClipboard works even when the WinUI window is in background (Explorer/Chrome/Word).
+        // 1. Win32 path: works even when the window is unfocused (Explorer, Chrome, Word).
         for (int attempt = 0; attempt < 4 && !_stopped; attempt++)
         {
-            if (attempt > 0)
-            {
-                await Task.Delay(50).ConfigureAwait(false);
-            }
-
-            if (TryReadWin32Clipboard(
-                out filePathToRead,
-                out rejectedReason,
-                out rawPngBytes,
-                out rawBitmapStreamBytes,
-                out capturedText))
+            if (attempt > 0) await Task.Delay(50).ConfigureAwait(false);
+            if (TryReadWin32Clipboard(out filePathToRead, out rejectedReason, out rawPngBytes, out rawBitmapStreamBytes, out capturedText))
             {
                 break;
             }
@@ -167,12 +154,9 @@ public sealed class WindowsClipboardBridge
             return null;
         }
 
-        // 2. Fallback path: WinRT Clipboard for virtual StorageItems / WebLinks when foreground.
-        if (filePathToRead is null &&
-            rejectedReason is null &&
-            rawPngBytes is null &&
-            rawBitmapStreamBytes is null &&
-            capturedText is null)
+        // 2. WinRT fallback for virtual StorageItems and WebLinks.
+        if (filePathToRead is null && rejectedReason is null && rawPngBytes is null &&
+            rawBitmapStreamBytes is null && capturedText is null)
         {
             for (int attempt = 0; attempt < 2 && !_stopped; attempt++)
             {
@@ -211,12 +195,12 @@ public sealed class WindowsClipboardBridge
                             }
                             if (items.Count == 1)
                             {
-                                rejectedReason = "Folder clipboard copy is not supported directly; compress as .zip first.";
+                                rejectedReason = "Folder clipboard copy is not supported; copy a file instead.";
                                 return;
                             }
                             if (items.Count > 1)
                             {
-                                rejectedReason = $"Selected {items.Count} files  -  single-file PC->iPhone copy only (or compress as .zip).";
+                                rejectedReason = $"Selected {items.Count} files; clipboard transfer supports one file at a time.";
                                 return;
                             }
                         }
@@ -229,10 +213,7 @@ public sealed class WindowsClipboardBridge
                             try
                             {
                                 string? title = view.Properties?.Title;
-                                if (!string.IsNullOrWhiteSpace(title))
-                                {
-                                    bitmapTitle = title.Trim();
-                                }
+                                if (!string.IsNullOrWhiteSpace(title)) bitmapTitle = title.Trim();
                             }
                             catch
                             {
@@ -243,8 +224,7 @@ public sealed class WindowsClipboardBridge
                         if (view.Contains(StandardDataFormats.WebLink))
                         {
                             var uri = await view.GetWebLinkAsync();
-                            if (uri is not null &&
-                                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                            if (uri is not null && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                             {
                                 capturedText = uri.ToString();
                                 isWebLink = true;
@@ -255,10 +235,7 @@ public sealed class WindowsClipboardBridge
                         if (view.Contains(StandardDataFormats.Text))
                         {
                             string txt = await view.GetTextAsync();
-                            if (!string.IsNullOrWhiteSpace(txt))
-                            {
-                                capturedText = txt;
-                            }
+                            if (!string.IsNullOrWhiteSpace(txt)) capturedText = txt;
                             return;
                         }
                     }
@@ -288,45 +265,25 @@ public sealed class WindowsClipboardBridge
             {
                 return new PcClipboardPayload.Skipped($"'{fi.Name}' is empty (0 bytes).");
             }
-            if (fi.Length > ClipboardInboxWriter.MaxFileSizeBytes)
-            {
-                return new PcClipboardPayload.Skipped($"'{fi.Name}' exceeds the 96 MB clipboard transfer limit.");
-            }
             byte[] bytes = await File.ReadAllBytesAsync(filePathToRead).ConfigureAwait(false);
-            return await BuildSingleFilePayloadAsync(fi.Name, fi.Extension, bytes, filePathToRead).ConfigureAwait(false);
+            return new PcClipboardPayload.SingleFile(fi.Name, bytes, filePathToRead);
         }
 
         if (virtualFile is not null)
         {
             using var vStream = await virtualFile.OpenReadAsync().AsTask().ConfigureAwait(false);
-            if (vStream.Size > ClipboardInboxWriter.MaxFileSizeBytes)
-            {
-                return new PcClipboardPayload.Skipped($"'{virtualFile.Name}' exceeds the 96 MB clipboard transfer limit.");
-            }
             byte[] vBytes = await ReadRandomAccessStreamBytesAsync(vStream).ConfigureAwait(false);
             if (vBytes.Length == 0)
             {
                 return new PcClipboardPayload.Skipped($"'{virtualFile.Name}' is empty (0 bytes).");
             }
-            return await BuildSingleFilePayloadAsync(virtualFile.Name, Path.GetExtension(virtualFile.Name), vBytes, null).ConfigureAwait(false);
+            return new PcClipboardPayload.SingleFile(virtualFile.Name, vBytes, null);
         }
 
         byte[]? imgSourceBytes = rawPngBytes is { Length: > 0 } ? rawPngBytes : rawBitmapStreamBytes;
         if (imgSourceBytes is { Length: > 0 })
         {
-            byte[] pngBytes;
-            try
-            {
-                pngBytes = rawPngBytes is { Length: > 0 } && ImageTranscoder.IsPngSignature(rawPngBytes)
-                    ? rawPngBytes
-                    : await ImageTranscoder.TranscodeToPngAsync(imgSourceBytes).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                return new PcClipboardPayload.Skipped($"Corrupt clipboard image skipped: {ex.Message}");
-            }
-            string? suggestedName = NormalizeBitmapTitle(bitmapTitle);
-            return new PcClipboardPayload.Image(pngBytes, suggestedName);
+            return new PcClipboardPayload.Image(imgSourceBytes, bitmapTitle);
         }
 
         if (!string.IsNullOrEmpty(capturedText))
@@ -377,7 +334,7 @@ public sealed class WindowsClipboardBridge
                             string candidate = new(buf, 0, (int)copied);
                             if (Directory.Exists(candidate))
                             {
-                                rejectedReason = "Folder clipboard copy is not supported directly; compress as .zip first.";
+                                rejectedReason = "Folder clipboard copy is not supported; copy a file instead.";
                             }
                             else if (File.Exists(candidate))
                             {
@@ -391,7 +348,7 @@ public sealed class WindowsClipboardBridge
                     }
                     if (count > 1)
                     {
-                        rejectedReason = $"Selected {count} files  -  single-file PC->iPhone copy only (or compress as .zip).";
+                        rejectedReason = $"Selected {count} files; clipboard transfer supports one file at a time.";
                         return true;
                     }
                 }
@@ -447,8 +404,7 @@ public sealed class WindowsClipboardBridge
                 }
             }
 
-            // Nothing readable on the clipboard (e.g. only exotic formats): report failure so the
-            // WinRT fallback path in CaptureCurrentAsync still runs.
+            // Nothing readable (e.g. only exotic formats): let the WinRT fallback try.
             return false;
         }
         finally
@@ -475,8 +431,6 @@ public sealed class WindowsClipboardBridge
         int headerBytes = 14 + (int)biSize + paletteCount * 4 + masks;
         if (headerBytes > 14 + dib.Length) return null;
 
-        // Trim the trailing GlobalAlloc padding so the BMP contains exactly the pixel data the
-        // header declares; some decoders reject files with stray bytes past the bitmap array.
         int declaredPixels = biSizeImage > 0
             ? (int)Math.Min(biSizeImage, (uint)dib.Length)
             : (int)Math.Min((((long)width * bpp + 31) / 32) * 4 * Math.Abs((long)height), dib.Length);
@@ -511,34 +465,10 @@ public sealed class WindowsClipboardBridge
     [DllImport("kernel32.dll")]
     private static extern int GetACP();
 
-    private static async Task<PcClipboardPayload.SingleFile> BuildSingleFilePayloadAsync(
-        string fileName,
-        string extension,
-        byte[] bytes,
-        string? sourceFilePath)
-    {
-        string uti = PasteboardUtis.UtiForExtension(extension);
-        byte[]? fallbackPngTwin = null;
-        byte[]? previewPng = null;
-        if (PasteboardUtis.IsImageUti(uti))
-        {
-            previewPng = await ImageTranscoder.TryTranscodeToPngAsync(bytes).ConfigureAwait(false);
-            if (previewPng is not null &&
-                !string.Equals(uti, PasteboardUtis.Png, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(uti, PasteboardUtis.Jpeg, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(uti, PasteboardUtis.Heic, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(uti, PasteboardUtis.Heif, StringComparison.OrdinalIgnoreCase))
-            {
-                fallbackPngTwin = previewPng;
-            }
-        }
-        return new PcClipboardPayload.SingleFile(fileName, uti, bytes, fallbackPngTwin, sourceFilePath, previewPng);
-    }
-
     private static async Task<byte[]> ReadRandomAccessStreamBytesAsync(IRandomAccessStream stream)
     {
         ulong size = stream.Size;
-        if (size == 0 || size > ClipboardInboxWriter.MaxFileSizeBytes)
+        if (size == 0 || size > int.MaxValue)
         {
             return [];
         }
@@ -554,17 +484,6 @@ public sealed class WindowsClipboardBridge
             offset += read;
         }
         return offset == total ? bytes : bytes[..offset];
-    }
-
-    private static string? NormalizeBitmapTitle(string? title)
-    {
-        if (string.IsNullOrWhiteSpace(title)) return null;
-        string cleaned = ClipboardInboxWriter.SanitizeFilename(title, ".png");
-        if (string.IsNullOrWhiteSpace(Path.GetExtension(cleaned)))
-        {
-            cleaned += ".png";
-        }
-        return cleaned;
     }
 
     internal static bool TryNormalizeHttpWebLink(string rawText, out string url)
@@ -614,41 +533,53 @@ public sealed class WindowsClipboardBridge
         }
     }
 
-    public async Task SetBitmapAsync(byte[] pngBytes)
+    // Writes a bitmap to the PC clipboard. The bytes are placed as-is under the "PNG" format and as CF_DIB
+    // when they are a valid bitmap; if they are not, they are written as a plain file reference instead.
+    public async Task SetBitmapAsync(byte[] bytes, string? fileName = null)
     {
         if (_stopped) return;
-        byte[]? dib = await ImageTranscoder.TryBuildDibAsync(pngBytes).ConfigureAwait(false);
-        uint seqBefore = BeginSelfWrite();
-        try
+        if (IsPngSignature(bytes))
         {
-            if (await TryWriteWin32WithRetryAsync(() =>
+            byte[]? dib = await ImageTranscoder.TryBuildDibAsync(bytes).ConfigureAwait(false);
+            uint seqBefore = BeginSelfWrite();
+            try
+            {
+                if (await TryWriteWin32WithRetryAsync(() =>
+                    {
+                        if (!WriteWin32PngLocked(bytes, clearFirst: true)) return false;
+                        if (dib is { Length: > 0 }) WriteWin32DibLocked(dib);
+                        return true;
+                    }).ConfigureAwait(false))
                 {
-                    if (!WriteWin32PngLocked(pngBytes, clearFirst: true)) return false;
-                    if (dib is { Length: > 0 }) WriteWin32DibLocked(dib);
-                    return true;
-                }).ConfigureAwait(false))
-            {
-                return;
+                    return;
+                }
+
+                await ExecuteClipboardWriteWithRetryAsync(async () =>
+                {
+                    using var ras = new InMemoryRandomAccessStream();
+                    await ras.WriteAsync(bytes.AsBuffer());
+                    ras.Seek(0);
+
+                    var pkg = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+                    pkg.SetBitmap(RandomAccessStreamReference.CreateFromStream(ras));
+                    WinClipboard.SetContent(pkg);
+                    try { WinClipboard.Flush(); } catch { }
+                }).ConfigureAwait(false);
             }
-
-            await ExecuteClipboardWriteWithRetryAsync(async () =>
+            finally
             {
-                using var ras = new InMemoryRandomAccessStream();
-                await ras.WriteAsync(pngBytes.AsBuffer());
-                ras.Seek(0);
+                EndSelfWrite(seqBefore);
+            }
+            return;
+        }
 
-                var pkg = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
-                pkg.SetBitmap(RandomAccessStreamReference.CreateFromStream(ras));
-                WinClipboard.SetContent(pkg);
-                try { WinClipboard.Flush(); } catch { }
-            }).ConfigureAwait(false);
-        }
-        finally
-        {
-            EndSelfWrite(seqBefore);
-        }
+        // Non-PNG image bytes: keep them verbatim as a file so nothing is re-encoded.
+        string path = Path.Combine(ClipboardInboxWriter.InboxDirectoryFor(AppData.Root), fileName ?? "clipboard-image");
+        await File.WriteAllBytesAsync(path, bytes).ConfigureAwait(false);
+        await SetFileAsync(path, null).ConfigureAwait(false);
     }
 
+    // Puts a file on the PC clipboard as CF_HDROP, keeping its exact filename.
     public async Task SetFileAsync(string localFilePath, byte[]? optionalPreviewPngBytes = null)
     {
         if (_stopped) return;
@@ -691,7 +622,7 @@ public sealed class WindowsClipboardBridge
                 return;
             }
 
-            // Background fallback when WinRT Clipboard.SetContent fails due to unfocused desktop window.
+            // Background fallback when WinRT Clipboard.SetContent fails due to an unfocused window.
             await TryWriteWin32WithRetryAsync(() =>
             {
                 if (!EmptyClipboard()) return false;
@@ -709,6 +640,11 @@ public sealed class WindowsClipboardBridge
             EndSelfWrite(seqBefore);
         }
     }
+
+    internal static bool IsPngSignature(ReadOnlySpan<byte> bytes) =>
+        bytes.Length >= 8 &&
+        bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47 &&
+        bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
 
     private async Task<bool> TryWriteWin32WithRetryAsync(Func<bool> writeUnderLock)
     {
@@ -736,7 +672,6 @@ public sealed class WindowsClipboardBridge
         if (hMem == nint.Zero) return false;
         if (!EmptyClipboard() || SetClipboardData(CfUnicodeText, hMem) == nint.Zero)
         {
-            // Allocate before emptying so a failed allocation never clears the user's clipboard.
             GlobalFree(hMem);
             return false;
         }
@@ -778,7 +713,7 @@ public sealed class WindowsClipboardBridge
         byte[] pathUtf16 = Encoding.Unicode.GetBytes(localFilePath + "\0\0");
         const int dropFilesHeaderSize = 20;
         byte[] block = new byte[dropFilesHeaderSize + pathUtf16.Length];
-        BinaryPrimitives.WriteInt32LittleEndian(block.AsSpan(0, 4), dropFilesHeaderSize); // pFiles
+        BinaryPrimitives.WriteInt32LittleEndian(block.AsSpan(0, 4), dropFilesHeaderSize);
         BinaryPrimitives.WriteInt32LittleEndian(block.AsSpan(16, 4), 1); // fWide = TRUE
         System.Buffer.BlockCopy(pathUtf16, 0, block, dropFilesHeaderSize, pathUtf16.Length);
 
@@ -817,7 +752,7 @@ public sealed class WindowsClipboardBridge
     {
         if (hMem == nint.Zero) return null;
         nuint sz = GlobalSize(hMem);
-        if (sz == 0 || sz > ClipboardInboxWriter.MaxFileSizeBytes) return null;
+        if (sz == 0 || sz > int.MaxValue) return null;
         nint ptr = GlobalLock(hMem);
         if (ptr == nint.Zero) return null;
         try
@@ -836,7 +771,7 @@ public sealed class WindowsClipboardBridge
     {
         if (hMem == nint.Zero) return null;
         nuint sz = GlobalSize(hMem);
-        if (sz < 2 || sz > ClipboardInboxWriter.MaxFileSizeBytes) return null;
+        if (sz < 2 || sz > int.MaxValue) return null;
         nint ptr = GlobalLock(hMem);
         if (ptr == nint.Zero) return null;
         try
@@ -862,7 +797,7 @@ public sealed class WindowsClipboardBridge
     {
         if (hMem == nint.Zero) return null;
         nuint sz = GlobalSize(hMem);
-        if (sz == 0 || sz > ClipboardInboxWriter.MaxFileSizeBytes) return null;
+        if (sz == 0 || sz > int.MaxValue) return null;
         nint ptr = GlobalLock(hMem);
         if (ptr == nint.Zero) return null;
         try
@@ -881,10 +816,7 @@ public sealed class WindowsClipboardBridge
         for (int attempt = 0; attempt < 3; attempt++)
         {
             if (_stopped) return;
-            if (attempt > 0)
-            {
-                await Task.Delay(55).ConfigureAwait(false);
-            }
+            if (attempt > 0) await Task.Delay(55).ConfigureAwait(false);
 
             bool retry = false;
             await _runOnUiAsync(async () =>
@@ -899,10 +831,7 @@ public sealed class WindowsClipboardBridge
                 }
             }).ConfigureAwait(false);
 
-            if (!retry)
-            {
-                return;
-            }
+            if (!retry) return;
         }
     }
 
@@ -926,14 +855,8 @@ public sealed class WindowsClipboardBridge
 
     internal bool IsSuppressedSelfEvent()
     {
-        if (_stopped)
-        {
-            return true;
-        }
-        if (Volatile.Read(ref _selfWriteInProgress) > 0)
-        {
-            return true;
-        }
+        if (_stopped) return true;
+        if (Volatile.Read(ref _selfWriteInProgress) > 0) return true;
 
         uint currentSeq = _sequenceProvider();
         long recordedSeq = Interlocked.Read(ref _selfWrittenSeq);
@@ -942,10 +865,7 @@ public sealed class WindowsClipboardBridge
         {
             if (recordedSeq > 0)
             {
-                if (currentSeq == (uint)recordedSeq && elapsedMs <= 5000)
-                {
-                    return true;
-                }
+                if (currentSeq == (uint)recordedSeq && elapsedMs <= 5000) return true;
                 if (currentSeq != (uint)recordedSeq)
                 {
                     Interlocked.CompareExchange(ref _selfWrittenSeq, -1, recordedSeq);
@@ -959,10 +879,7 @@ public sealed class WindowsClipboardBridge
 
     private void OnClipboardContentChanged(object? sender, object e)
     {
-        if (IsSuppressedSelfEvent())
-        {
-            return;
-        }
+        if (IsSuppressedSelfEvent()) return;
         LocalClipboardChanged?.Invoke();
     }
 

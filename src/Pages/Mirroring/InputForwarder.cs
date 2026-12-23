@@ -1,5 +1,6 @@
 using iFluent.Services;
 using IphoneFluent.AppleProtocol.Services;
+using IphoneFluent.Clipboard;
 using IphoneFluent.Media;
 
 namespace iFluent.Pages.Mirroring;
@@ -24,7 +25,7 @@ public partial class InputForwarder : IAsyncDisposable
     private readonly Action _stateChanged;
     private readonly Func<CancellationToken> _lifetimeToken;
     private readonly SyntheticPasteTracker _syntheticPastes = new();
-    private readonly Func<ClipboardServer?> _clipboard;
+    private readonly Func<ClipboardSync?> _clipboard;
     private readonly Task _worker;
 
     private long _pendingTouchMoveSeq;
@@ -42,7 +43,7 @@ public partial class InputForwarder : IAsyncDisposable
         Func<bool> isBlocked,
         Action stateChanged,
         Func<CancellationToken> lifetimeToken,
-        Func<ClipboardServer?>? clipboard = null)
+        Func<ClipboardSync?>? clipboard = null)
     {
         _log = log;
         _hid = hid;

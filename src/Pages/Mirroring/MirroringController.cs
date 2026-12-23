@@ -41,7 +41,7 @@ public sealed partial class MirroringController : IAsyncDisposable
     private DisplayMediaStreamSession? _displaySession;
     private HidController? _hid;
     private OrientationServiceClient? _orientation;
-    private ClipboardServer? _clipboard;
+    private ClipboardSync? _clipboard;
     private volatile IphoneSession? _session;
     private volatile ConnectionPhase _phase = ConnectionPhase.Idle;
     private volatile string _statusMessage = string.Empty;

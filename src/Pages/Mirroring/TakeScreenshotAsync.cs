@@ -60,7 +60,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
             if (_clipboard is { } clipboard)
             {
-                try { await clipboard.PushImagePngToBothAsync(png, fileName).ConfigureAwait(false); }
+                try { await clipboard.PushImageToBothAsync(png, fileName).ConfigureAwait(false); }
                 catch (Exception ex) { _app.Log($"[Screenshot] Clipboard copy skipped: {ex.Message}"); }
             }
 

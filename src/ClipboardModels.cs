@@ -1,5 +1,3 @@
-using IphoneFluent.Clipboard;
-
 namespace iFluent;
 
 public enum ClipboardContentKind
@@ -8,17 +6,6 @@ public enum ClipboardContentKind
     Image,
     File
 }
-
-public sealed record ClipboardHistoryEntry(
-    Guid Id,
-    ClipboardOrigin Origin,
-    ClipboardContentKind Kind,
-    string Title,
-    string Subtitle,
-    byte[] RawPayload,
-    string? LocalFilePath,
-    string? Uti,
-    DateTimeOffset TimestampUtc);
 
 public enum ClipboardTransferDirection
 {

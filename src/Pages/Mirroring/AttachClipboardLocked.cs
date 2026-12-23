@@ -1,54 +1,30 @@
-using iFluent.Services;
-using System.Collections.ObjectModel;
 using IphoneFluent.AppleProtocol;
-using IphoneFluent.AppleProtocol.Plist;
-using IphoneFluent.AppleProtocol.Security;
-using IphoneFluent.AppleProtocol.Services;
-using IphoneFluent.AppleProtocol.Services.DisplayStream;
-using IphoneFluent.AppleProtocol.Tunnel;
 using IphoneFluent.Clipboard;
-using IphoneFluent.Media;
-using Microsoft.UI.Dispatching;
 
 namespace iFluent.Pages.Mirroring;
 
-// The mirroring page logic: owns the live IphoneSession, display/audio stream, HID, orientation, clipboard server.
-// It connects over Wi-Fi/Tailscale (ConnectionWireless), starts mirroring, forwards input (InputForwarder),
-// handles lock state (LockState) and keeps the stream alive with retries.
+// Starts clipboard sync for a live session. ClipboardSync runs on its own token so it stops
+// cleanly when the session is torn down.
 public sealed partial class MirroringController : IAsyncDisposable
 {
-    // Proses ini menyalakan clipboard sync: ClipboardServer menonton pasteboard iPhone dan clipboard PC.
-    // Jika attach pertama gagal, dicoba ulang sekali setelah 1.2 detik.
     private async Task AttachClipboardLocked(IphoneSession session, CancellationToken ct)
     {
-        var server = new ClipboardServer(session, _clipboardBridge, _inboxWriter);
-        server.SyncWarning += msg => _app.Log($"[Clipboard] {msg}");
-        server.TransferProgressChanged += OnClipboardTransferProgressChanged;
-        server.ItemSynced += OnClipboardItemSynced;
-        _clipboard = server;
+        var sync = new ClipboardSync(
+            session,
+            _clipboardBridge,
+            _inboxWriter,
+            msg => _app.Log(msg),
+            OnClipboardTransferProgressChanged);
+        _clipboard = sync;
         try
         {
-            await server.StartAsync(ct).ConfigureAwait(false);
+            await sync.StartAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            _app.Log($"[Clipboard] Attach awal gagal ({ex.Message}); ClipboardServer tetap terpasang, listener akan mencoba lagi otomatis dalam 2 detik.");
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(1200, _lifetimeCts.Token).ConfigureAwait(false);
-                    if (ReferenceEquals(_session, session) && !_app.IsShuttingDown)
-                    {
-                        await server.StartAsync(_lifetimeCts.Token).ConfigureAwait(false);
-                        _app.Log("[Clipboard] Attach ulang berhasil; listener clipboard berjalan.");
-                    }
-                }
-                catch (Exception retryEx)
-                {
-                    _app.Log($"[Clipboard] Attach ulang gagal: {retryEx.Message}. Clipboard tidak aktif untuk sesi ini.");
-                }
-            }, _lifetimeCts.Token);
+            _app.Log($"[Clipboard] Gagal memulai clipboard sync: {ex.Message}");
+            Interlocked.CompareExchange(ref _clipboard, null, sync);
+            try { await sync.DisposeAsync().ConfigureAwait(false); } catch { }
         }
     }
 }

@@ -32,7 +32,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         double pct = Math.Clamp(p.BytesTransferred * 100.0 / p.TotalBytes, 0, 100);
         _clipboardTransferTitle = "Syncing Clipboard";
-        _clipboardTransferDetail = $"{p.FileName} • {p.BytesTransferred / (1024.0 * 1024.0):F2} / {p.TotalBytes / (1024.0 * 1024.0):F2} MB";
+        _clipboardTransferDetail = $"{p.FileName} ({p.BytesTransferred / (1024.0 * 1024.0):F2} / {p.TotalBytes / (1024.0 * 1024.0):F2} MB)";
         _clipboardTransferPercent = pct;
         _isClipboardTransferActive = true;
         RaiseStateChanged();
