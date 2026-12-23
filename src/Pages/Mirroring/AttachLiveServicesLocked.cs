@@ -38,6 +38,7 @@ public sealed partial class MirroringController : IAsyncDisposable
         {
             var hid = await HidController.ConnectAsync(session, ct).ConfigureAwait(false);
             Volatile.Write(ref _hid, hid);
+            _app.Log($"[HID] HID tersambung untuk {session.Device.Name} (indigo + universal).");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -45,7 +46,7 @@ public sealed partial class MirroringController : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _app.Log($"[HID] Could not connect HID channels: {ex.Message}");
+            _app.Log($"[HID] Gagal menyambung HID ({ex.Message}); sesi lanjut tanpa input sentuh/keyboard.");
         }
 
         try
@@ -53,11 +54,16 @@ public sealed partial class MirroringController : IAsyncDisposable
             if (session.Rsd.TryGetService(OrientationServiceClient.RsdServiceName, out _))
             {
                 _orientation = await OrientationServiceClient.CreateAsync(session, ct).ConfigureAwait(false);
+                _app.Log("[Orientation] Service orientasi siap.");
+            }
+            else
+            {
+                _app.Log("[Orientation] Service orientasi tidak ada di daftar RSD; rotasi otomatis nonaktif.");
             }
         }
         catch (Exception ex)
         {
-            _app.Log($"[Orientation] Service unavailable: {ex.Message}");
+            _app.Log($"[Orientation] Service orientasi gagal dibuat ({ex.Message}); rotasi otomatis nonaktif.");
         }
 
         StoredDeviceRecord? pinRecord = isWifiAutoUnlock && Volatile.Read(ref _hid) is not null
@@ -66,6 +72,7 @@ public sealed partial class MirroringController : IAsyncDisposable
         bool willAutoUnlock = pinRecord is not null && !pinRecord.NoPin && !string.IsNullOrWhiteSpace(pinRecord.Pin);
 
         _lockState.BeginAutoUnlock(willAutoUnlock);
+        _app.Log($"[Session] Attach layanan dimulai: autoUnlock={willAutoUnlock} (PIN={(willAutoUnlock ? "ada" : "tidak")}), status stream diset '{(willAutoUnlock ? "Unlocking iPhone..." : "Starting screen stream...")}'.");
         Interlocked.Exchange(ref _lastDisplayRecoveryRestartTickMs, 0);
         SetStatus(_phase, willAutoUnlock ? "Unlocking iPhone..." : "Starting screen stream...", 90);
         try
@@ -78,9 +85,10 @@ public sealed partial class MirroringController : IAsyncDisposable
             // Ask for a keyframe immediately: the stream opens with P-frames the fresh decoder
             // must drop, and waiting for the stall watchdog left the mirror black for seconds.
             _ = display.RequestKeyframeAsync();
+            _app.Log($"[Display] Stream layar+suara dimulai (audioAktif={display.IsAudioStreamActive}); keyframe diminta setelah peer SSRC diketahui.");
             if (display.AudioStartupError is { } audioErr)
             {
-                _app.Log($"[Audio] CoreDevice audio stream unavailable: {audioErr}");
+                _app.Log($"[Audio] Stream audio CoreDevice tidak tersedia: {audioErr}");
             }
         }
         catch (Exception ex)
@@ -88,18 +96,20 @@ public sealed partial class MirroringController : IAsyncDisposable
             _hasFirstVideoFrame = true;
             _lockState.BeginAutoUnlock(false);
             _presenter.SetPrivacyBlur(false);
-            _app.Log($"[Display] Screen stream failed: {ex.Message}");
+            _app.Log($"[Display] Stream layar gagal dimulai: {ex.Message}. Mirror tidak tersedia untuk sesi ini; banner peringatan ditampilkan.");
             _app.RaiseBanner($"Screen stream unavailable (Developer Mode or DDI required): {ex.Message}", BannerKind.Warning);
         }
 
         if (willAutoUnlock && Volatile.Read(ref _hid) is not null && pinRecord is not null)
         {
+            _app.Log("[AutoUnlock] PIN tersimpan dan HID siap; menjalankan unlock otomatis setelah stream dimulai.");
             await _lockState.RunAutoUnlockIfNeededAsync(Volatile.Read(ref _hid), pinRecord, ct).ConfigureAwait(false);
         }
         else if (Volatile.Read(ref _displaySession) is not null)
         {
             // Keep the privacy blur until the first frame is actually presented; the UI clears it
             // on the state change raised from OnVideoAccessUnitReceived.
+            _app.Log("[Display] Tidak ada auto-unlock; blur privasi dipertahankan sampai frame pertama tampil.");
             RaiseStateChanged();
         }
 
@@ -107,6 +117,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (Volatile.Read(ref _hid) is { } liveHid)
         {
+            _app.Log("[HID] Menyiapkan keyboard surface dan loop presence keyboard di background.");
             _ = Task.Run(() => liveHid.PrewarmKeyboardSurfaceAsync(_lifetimeCts.Token));
             _ = Task.Run(() => RunKeyboardPresenceLoopAsync(liveHid, session, _lifetimeCts.Token));
         }
@@ -115,6 +126,10 @@ public sealed partial class MirroringController : IAsyncDisposable
         if (prefs.AutoForwardAudioOnConnect && Volatile.Read(ref _displaySession) is not null)
         {
             StartAudioForwarding(prefs);
+        }
+        else if (prefs.AutoForwardAudioOnConnect)
+        {
+            _app.Log("[Audio] Forward otomatis aktif di preferensi tetapi stream display tidak ada; audio tidak diteruskan.");
         }
 
         // Mute (10s hold) and dim (10s hold) must not block the attach path: this method runs while
@@ -132,35 +147,39 @@ public sealed partial class MirroringController : IAsyncDisposable
         var postToken = postCts.Token;
         if (Volatile.Read(ref _hid) is { } hidForPostConnect)
         {
+            _app.Log($"[HID] Mute/dim pasca-connect dijadwalkan di background: autoMute={prefs.AutoMuteOnConnect && _isAudioForwardedToPc && !_isIphoneSilent}, autoDim={prefs.AutoDimScreenOnConnect}.");
             _ = Task.Run(async () =>
             {
                 try
                 {
                     if (prefs.AutoMuteOnConnect && _isAudioForwardedToPc && !_isIphoneSilent)
                     {
+                        _app.Log("[HID] Auto-mute: menahan VolumeDown 10 detik.");
                         await MuteIphoneAsync(hidForPostConnect, postToken).ConfigureAwait(false);
                         if (ReferenceEquals(Volatile.Read(ref _hid), hidForPostConnect))
                         {
                             _isIphoneSilent = true;
-                            _app.Log("[HID] Auto-muted iPhone after audio forwarding started.");
+                            _app.Log("[HID] Auto-mute selesai; volume iPhone di minimum.");
                         }
                     }
 
                     if (prefs.AutoDimScreenOnConnect)
                     {
                         try { await Task.Delay(150, postToken).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                        _app.Log("[HID] Auto-dim: menahan BrightnessDown 10 detik.");
                         if (await hidForPostConnect.DimScreenAsync(ct: postToken).ConfigureAwait(false))
                         {
-                            _app.Log("[HID] Auto-dimmed iPhone screen on connect.");
+                            _app.Log("[HID] Auto-dim selesai; kecerahan iPhone di minimum.");
                         }
                     }
                 }
                 catch (OperationCanceledException)
                 {
+                    _app.Log("[HID] Mute/dim pasca-connect dibatalkan karena sesi berakhir atau user memutus.");
                 }
                 catch (Exception ex)
                 {
-                    _app.Log($"[HID] Post-connect mute/dim failed: {ex.Message}");
+                    _app.Log($"[HID] Mute/dim pasca-connect gagal: {ex.Message}");
                 }
             });
         }

@@ -711,11 +711,13 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
                 }
                 if (!expectedClose)
                 {
+                    IphoneFluent.AppleProtocol.AppleLog.Write($"[RemoteXPC] iPhone mengirim RST_STREAM id={rst.StreamId} error={rst.ErrorCode}; koneksi dianggap gagal");
                     throw new IOException($"RemoteXPC HTTP/2 stream {rst.StreamId} reset (error={rst.ErrorCode}).");
                 }
                 break;
 
             case Http2Frame.GoAwayFrame ga:
+                IphoneFluent.AppleProtocol.AppleLog.Write($"[RemoteXPC] iPhone mengirim GOAWAY error={ga.ErrorCode} debug={ga.DebugData}; koneksi dianggap gagal");
                 throw new IOException($"RemoteXPC HTTP/2 GOAWAY (error={ga.ErrorCode}): {ga.DebugData}");
 
             case Http2Frame.DataFrame df:
@@ -876,6 +878,10 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
     {
         lock (_stateLock)
         {
+            if (_faultException is null)
+            {
+                IphoneFluent.AppleProtocol.AppleLog.Write($"[RemoteXPC] koneksi ditandai rusak: {ex.GetType().Name}: {ex.Message}; semua request/receive berikutnya akan gagal");
+            }
             _faultException ??= ex;
             WakeWaitersLocked(_windowWaiters);
             foreach (var list in _dataWaiters.Values)

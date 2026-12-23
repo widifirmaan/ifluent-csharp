@@ -24,11 +24,15 @@ public sealed partial class MirroringController : IAsyncDisposable
         activeDisplay.LogMessage += msg => _app.Log($"[Display] {msg}");
         activeDisplay.StreamFaulted += msg =>
         {
-            _app.Log($"[Display] {msg}");
-            if (!_app.IsShuttingDown &&
+            _app.Log($"[Display] Stream fault: {msg}");
+            bool willRetry = !_app.IsShuttingDown &&
                 ReferenceEquals(_displaySession, activeDisplay) &&
                 (msg.StartsWith("Display ", StringComparison.Ordinal) ||
-                 msg.StartsWith("Audio ", StringComparison.Ordinal)))
+                 msg.StartsWith("Audio ", StringComparison.Ordinal));
+            _app.Log(willRetry
+                ? "[Display] Fault berasal dari stream aktif; HandleDisplayStreamLostAsync dijalankan."
+                : "[Display] Fault diabaikan: aplikasi sedang shutdown, stream sudah diganti, atau pesan bukan fault display/audio.");
+            if (willRetry)
             {
                 _ = HandleDisplayStreamLostAsync(activeDisplay, msg);
             }

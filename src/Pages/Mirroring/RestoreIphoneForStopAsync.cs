@@ -14,25 +14,34 @@ public sealed partial class MirroringController
         {
             if (hid.IsScreenDimmed && await hid.UndimScreenAsync(ct: ct).ConfigureAwait(false))
             {
-                _app.Log("[HID] Restored iPhone screen brightness (undimmed).");
+                _app.Log("[HID] Stop mirror: layar diredupkan, BrightnessUp ditahan 5 detik untuk mengembalikan kecerahan.");
+            }
+            else if (!hid.IsScreenDimmed)
+            {
+                _app.Log("[HID] Stop mirror: layar tidak diredupkan; undim tidak perlu.");
             }
         }
         catch (Exception ex)
         {
-            _app.Log($"[HID] Undim failed: {ex.Message}");
+            _app.Log($"[HID] Stop mirror: undim gagal ({ex.Message}).");
         }
         try
         {
             if (_isIphoneSilent)
             {
+                _app.Log("[HID] Stop mirror: iPhone dalam kondisi mute; VolumeUp ditahan 5 detik untuk unmute.");
                 await UnmuteIphoneAsync(hid, ct).ConfigureAwait(false);
                 _isIphoneSilent = false;
-                _app.Log("[HID] Unmuted iPhone.");
+                _app.Log("[HID] Stop mirror: unmute selesai.");
+            }
+            else
+            {
+                _app.Log("[HID] Stop mirror: iPhone tidak mute; unmute tidak perlu.");
             }
         }
         catch (Exception ex)
         {
-            _app.Log($"[HID] Unmute failed: {ex.Message}");
+            _app.Log($"[HID] Stop mirror: unmute gagal ({ex.Message}).");
         }
     }
 }

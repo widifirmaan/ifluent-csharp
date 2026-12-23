@@ -15,14 +15,17 @@ public sealed partial class MirroringController
     {
         if (_app.IsShuttingDown)
         {
+            _app.Log("[Tray] MinimizeToTray dilewati: aplikasi sedang shutdown.");
             return;
         }
         if (!await _transitionLock.WaitAsync(TimeSpan.FromMilliseconds(2500)).ConfigureAwait(false))
         {
+            _app.Log("[Tray] MinimizeToTray dilewati: _transitionLock dipegang operasi lain (timeout 2,5 detik).");
             return;
         }
         try
         {
+            _app.Log("[Tray] MinimizeToTray: menghentikan stream layar+suara, mengembalikan kecerahan dan volume iPhone, clipboard tetap berjalan.");
             _hasFirstVideoFrame = false;
             var postConnect = Interlocked.Exchange(ref _postConnectCts, null);
             if (postConnect is not null)
@@ -50,7 +53,7 @@ public sealed partial class MirroringController
             }
 
             _presenter.ResetStream(preservePrivacyBlur: true);
-            _app.Log("[Session] Hidden to tray: mirror paused, clipboard kept running.");
+            _app.Log("[Tray] Mirror dijeda; sesi, HID, dan clipboard tetap hidup di tray.");
             RaiseStateChanged();
         }
         finally
@@ -64,10 +67,12 @@ public sealed partial class MirroringController
     {
         if (_app.IsShuttingDown)
         {
+            _app.Log("[Tray] ResumeMirrorFromTray dilewati: aplikasi sedang shutdown.");
             return;
         }
         if (!await _transitionLock.WaitAsync(TimeSpan.FromMilliseconds(1500)).ConfigureAwait(false))
         {
+            _app.Log("[Tray] ResumeMirrorFromTray dilewati: _transitionLock dipegang operasi lain (timeout 1,5 detik).");
             return;
         }
         try
@@ -76,20 +81,24 @@ public sealed partial class MirroringController
             if (session is null)
             {
                 _resumeAudioAfterTray = false;
+                _app.Log("[Tray] ResumeMirrorFromTray: tidak ada sesi aktif; ResumeMirrorAsync akan mencoba reconnect.");
                 return;
             }
             if (_displaySession is not null)
             {
+                _app.Log("[Tray] ResumeMirrorFromTray: stream sudah aktif; tidak perlu restart.");
                 return;
             }
 
             try
             {
+                _app.Log("[Tray] ResumeMirrorFromTray: memulai ulang stream layar+suara (timeout 6 detik).");
                 using var restartCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
                 restartCts.CancelAfter(TimeSpan.FromSeconds(6));
                 var fresh = await DisplayMediaStreamSession.StartAsync(session, enableAudio: true, restartCts.Token).ConfigureAwait(false);
                 if (_app.IsShuttingDown || !ReferenceEquals(_session, session))
                 {
+                    _app.Log("[Tray] Stream baru dibuang: sesi berubah atau aplikasi shutdown.");
                     try { await fresh.DisposeAsync().ConfigureAwait(false); } catch { }
                     return;
                 }
@@ -99,7 +108,7 @@ public sealed partial class MirroringController
                 AttachDisplaySessionEvents(fresh);
                 if (fresh.AudioStartupError is { } audioErr)
                 {
-                    _app.Log($"[Audio] CoreDevice audio stream unavailable: {audioErr}");
+                    _app.Log($"[Audio] Stream audio CoreDevice tidak tersedia: {audioErr}");
                 }
                 _ = Task.Run(() => RunDisplayLockMonitorLoopAsync(fresh, _lifetimeCts.Token));
                 _ = fresh.RequestKeyframeAsync();
@@ -108,13 +117,13 @@ public sealed partial class MirroringController
                     _resumeAudioAfterTray = false;
                     StartAudioForwarding(_app.Preferences.Current);
                 }
-                _app.Log("[Session] Window restored from tray: resumed mirror.");
+                _app.Log("[Tray] Mirror dilanjutkan dari tray; keyframe diminta.");
                 RaiseStateChanged();
                 await fresh.RequestKeyframeAsync().ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                _app.Log($"[Session] Resume mirror from tray failed: {ex.Message}");
+                _app.Log($"[Tray] ResumeMirrorFromTray gagal: {ex.Message}; sesi mati akan di-teardown dan status kembali Idle.");
                 // Tunnel/session died while in the tray: tear the dead session down cleanly so the
                 // status returns to Idle (Reconnect) instead of sticking on "Unlocking iPhone...".
                 _resumeAudioAfterTray = false;
@@ -124,7 +133,7 @@ public sealed partial class MirroringController
                 }
                 catch (Exception tearEx)
                 {
-                    _app.Log($"[Session] Tray teardown after failed resume failed: {tearEx.Message}");
+                    _app.Log($"[Tray] Teardown setelah resume gagal juga gagal: {tearEx.Message}");
                 }
                 SetStatus(ConnectionPhase.Idle, string.Empty, 0);
                 return;

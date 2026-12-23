@@ -28,9 +28,10 @@ public sealed partial class MirroringController : IAsyncDisposable
         // Single-flight: only start if no other connect attempt is live.
         if (Interlocked.CompareExchange(ref _connectInFlight, 1, 0) != 0)
         {
-            _app.Log("[Session] Connect skipped: another connect attempt is already running.");
+            _app.Log("[Session] Connect dilewati: percobaan connect lain masih berjalan (single-flight).");
             return;
         }
+        _app.Log($"[Session] Connect dimulai ke {record.DeviceName ?? record.Udid}: maxAttempts={maxAttempts}, forceTailscale={forceTailscaleOverride}.");
 
         CancellationTokenSource? attemptCts = null;
         bool lockTaken = false;
@@ -93,7 +94,7 @@ public sealed partial class MirroringController : IAsyncDisposable
                 catch (Exception ex) when (attempt < maxAttempts)
                 {
                     lastConnectEx = ex;
-                    _app.Log($"[Wireless] Attempt {attempt} missed ({ex.Message}); retrying in 1.4s...");
+                    _app.Log($"[Wireless] Percobaan {attempt}/{maxAttempts} gagal ({ex.Message}); mencoba lagi dalam 1,4 detik.");
                     await Task.Delay(1400, attemptCts.Token).ConfigureAwait(false);
                 }
             }
@@ -107,7 +108,7 @@ public sealed partial class MirroringController : IAsyncDisposable
             if (_app.Onboarding.IsFlowActive)
             {
                 try { await session.DisposeAsync().ConfigureAwait(false); } catch { }
-                _app.Log("[Session] Wi-Fi connect dropped: USB onboarding started.");
+                _app.Log("[Session] Koneksi Wi-Fi dibuang: alur onboarding USB mulai berjalan bersamaan.");
                 return;
             }
             try
@@ -122,22 +123,23 @@ public sealed partial class MirroringController : IAsyncDisposable
             _app.RefreshSavedDevices();
 
             string via = session.Device.Transport == ConnectionTransportKind.Tailscale ? "Tailscale" : "Wi-Fi Lokal";
-            _app.Log($"[Session] Connected over {via} ({session.Device.Name}).");
+            _app.Log($"[Session] Terhubung lewat {via} ke {session.Device.Name} ({session.Device.WifiIp}); semua layanan aktif.");
         }
         catch (OperationCanceledException) when (attemptCts?.IsCancellationRequested == true)
         {
+            _app.Log("[Session] Connect dibatalkan oleh permintaan lain (cancel in-flight atau shutdown).");
         }
         catch (OperationCanceledException)
         {
             _app.RefreshSavedDevices();
             SetStatus(ConnectionPhase.Idle, string.Empty, 0);
-            _app.Log("[Wireless Timeout] Connect attempt timed out.");
+            _app.Log("[Wireless Timeout] Percobaan connect melewati batas waktu 24 detik; status kembali Idle.");
         }
         catch (Exception ex)
         {
             _app.RefreshSavedDevices();
             SetStatus(ConnectionPhase.Idle, string.Empty, 0);
-            _app.Log($"[Wireless Timeout/Error] {ex.Message}");
+            _app.Log($"[Wireless Timeout/Error] Connect gagal: {ex.Message}; status kembali Idle dan tombol Reconnect tersedia.");
         }
         finally
         {

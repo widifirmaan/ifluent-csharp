@@ -24,6 +24,7 @@ public sealed partial class MirroringController : IAsyncDisposable
             // The stream opens with P-frames that a fresh decoder must drop. Reporting ready on
             // those hid the connection modal and showed a black mirror for seconds while touch
             // was already working. Wait for the first keyframe instead.
+            _app.Log($"[Display] Keyframe pertama diterima (codec={au.Codec}, {au.CodedWidth}x{au.CodedHeight}); stream dinyatakan siap dan blur privasi akan dibuang.");
             _hasFirstVideoFrame = true;
             RaiseStateChanged();
         }

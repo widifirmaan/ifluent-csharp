@@ -24,8 +24,10 @@ public sealed partial class MirroringController : IAsyncDisposable
         Volatile.Write(ref _latestFaultedDisplay, faultedSession);
         if (Interlocked.CompareExchange(ref _displayLossRetryInFlight, 1, 0) != 0)
         {
+            _app.Log($"[Display] Fault ({reason}) dicatat, tetapi retry lain sedang berjalan; fault ini akan diambil alih oleh loop yang aktif.");
             return;
         }
+        _app.Log($"[Display] Retry stream dimulai untuk fault: {reason}.");
         try
         {
             while (!_app.IsShuttingDown)
@@ -38,10 +40,10 @@ public sealed partial class MirroringController : IAsyncDisposable
                     // must reconnect instead of looping on a dead tunnel.
                     if (_session is not { IsAlive: true })
                     {
-                        _app.Log("[Display] Tunnel is dead; skipping stream retry and reconnecting session.");
+                        _app.Log("[Display] Tunnel sudah mati; retry stream dilewati dan sesi penuh akan di-reconnect.");
                         break;
                     }
-                    _app.Log($"[Display] Connection lost ({reason}); retrying mirror {attempt}/{MaxDisplayRetries}...");
+                    _app.Log($"[Display] Fault ({reason}); mencoba buka ulang stream layar {attempt}/{MaxDisplayRetries} setelah jeda 5 detik.");
                     SetStatus(ConnectionPhase.SearchingWifi, $"Retrying mirror {attempt}/{MaxDisplayRetries}...", 0);
                     try
                     {
@@ -49,6 +51,7 @@ public sealed partial class MirroringController : IAsyncDisposable
                     }
                     catch (OperationCanceledException)
                     {
+                        _app.Log("[Display] Retry stream dibatalkan (aplikasi shutdown atau sesi dihentikan).");
                         return;
                     }
 
@@ -56,7 +59,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
                     if (Volatile.Read(ref _displaySession) is { } current && !ReferenceEquals(current, target))
                     {
-                        _app.Log("[Display] Mirror already recovered by another retry.");
+                        _app.Log("[Display] Stream baru sudah aktif; retry ini berhenti.");
                         return;
                     }
 
@@ -69,7 +72,7 @@ public sealed partial class MirroringController : IAsyncDisposable
                             retryNewerFault = true;
                             break;
                         }
-                        _app.Log("[Display] Mirror reconnected after retry.");
+                        _app.Log($"[Display] Stream layar pulih setelah {attempt} percobaan.");
                         return;
                     }
                 }
@@ -81,6 +84,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
                 if (ReferenceEquals(Volatile.Read(ref _latestFaultedDisplay), faultedSession))
                 {
+                    _app.Log($"[Display] Semua {MaxDisplayRetries} retry stream gagal; sesi dianggap putus dan di-teardown.");
                     await HandleConnectionLostAsync(
                         reason,
                         "Connection to iPhone lost. Check Wi-Fi and reconnect.",
@@ -93,8 +97,12 @@ public sealed partial class MirroringController : IAsyncDisposable
                             // Release the single-flight guard before reconnecting: the new session
                             // attaches a fresh display stream, and a fault there must be retried.
                             Volatile.Write(ref _displayLossRetryInFlight, 0);
-                            _app.Log("[Display] Reconnecting the whole session after mirror retries failed.");
+                            _app.Log($"[Display] Sesi penuh di-reconnect ke {saved.DeviceName ?? saved.Udid} (maks 2 percobaan).");
                             await ConnectWifiRecordAsync(saved, maxAttempts: 2).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            _app.Log("[Display] Tidak ada iPhone tersimpan untuk reconnect; status tetap Error.");
                         }
                     }
                     return;

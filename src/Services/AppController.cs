@@ -26,6 +26,7 @@ public sealed partial class AppController : IAsyncDisposable
     {
         _ui = ui;
         _log = new AppLog(ui, Path.Combine(LocalAppDataRoot, "session.log"));
+        IphoneFluent.AppleProtocol.AppleLog.SetSink(line => _log.Write(line));
         _vault = new DeviceSecretVault(AppData.Root);
         _preferences = new AppPreferencesStore(AppData.Root);
 

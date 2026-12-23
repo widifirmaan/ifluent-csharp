@@ -32,7 +32,7 @@ public sealed partial class MirroringController : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _app.Log($"[Clipboard] Initial pasteboard attach failed ({ex.Message}); scheduling automatic retry...");
+            _app.Log($"[Clipboard] Attach awal gagal ({ex.Message}); ClipboardServer tetap terpasang, listener akan mencoba lagi otomatis dalam 2 detik.");
             _ = Task.Run(async () =>
             {
                 try
@@ -41,12 +41,12 @@ public sealed partial class MirroringController : IAsyncDisposable
                     if (ReferenceEquals(_session, session) && !_app.IsShuttingDown)
                     {
                         await server.StartAsync(_lifetimeCts.Token).ConfigureAwait(false);
-                        _app.Log("[Clipboard] Pasteboard service attached on retry.");
+                        _app.Log("[Clipboard] Attach ulang berhasil; listener clipboard berjalan.");
                     }
                 }
                 catch (Exception retryEx)
                 {
-                    _app.Log($"[Clipboard] Pasteboard service unavailable: {retryEx.Message}");
+                    _app.Log($"[Clipboard] Attach ulang gagal: {retryEx.Message}. Clipboard tidak aktif untuk sesi ini.");
                 }
             }, _lifetimeCts.Token);
         }

@@ -18,6 +18,7 @@ public partial class ClipboardServer
                 var stream = await _session.OpenServiceStreamAsync(NotificationProxyClient.RsdServiceName, ct).ConfigureAwait(false);
                 notifications = await NotificationProxyClient.CreateAsync(stream, ct).ConfigureAwait(false);
                 await notifications.ObserveAsync(PasteboardChangedNotification, ct).ConfigureAwait(false);
+                SyncWarning?.Invoke("Listener clipboard iPhone tersambung; memantau com.apple.pasteboard.notify.changed.");
 
                 if (_lastChange is null)
                 {
@@ -45,7 +46,7 @@ public partial class ClipboardServer
             }
             catch (Exception ex)
             {
-                SyncWarning?.Invoke($"iPhone clipboard listener reconnecting: {ex.Message}");
+                SyncWarning?.Invoke($"Listener clipboard iPhone putus ({ex.Message}); koneksi notification_proxy dibuka ulang dalam 2 detik.");
             }
             finally
             {

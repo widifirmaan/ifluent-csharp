@@ -523,6 +523,7 @@ public sealed class DisplayMediaStreamSession : IAsyncDisposable
                     RaiseLog($"Liveness ping missed ({missedPings}/{MaxMissedPings}, rxAge={rxAgeMs}ms, fault={_controlClient.FaultReason ?? "none"}).");
                     if (missedPings >= MaxMissedPings || _controlClient.FaultReason is not null)
                     {
+                        RaiseLog($"Keputusan: stream dianggap putus setelah {missedPings} ping gagal dan fault={( _controlClient.FaultReason ?? "none")}; mirror akan mencoba reconnect.");
                         RaiseStreamFaulted(
                             $"Display connection lost: no response from iPhone to {missedPings} keepalive pings.");
                         return;

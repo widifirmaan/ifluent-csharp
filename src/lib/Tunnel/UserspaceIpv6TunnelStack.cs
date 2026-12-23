@@ -82,6 +82,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         // so the safe seed is 1400 - 60 = 1340 rather than the full reported MTU.
         ushort effectiveMtu = (ushort)Math.Min((int)tunnel.Info.Mtu, 1400);
         _mss = (ushort)Math.Clamp(effectiveMtu - 60, 1220, 1340);
+        AppleLog.Write($"[Tunnel] stack dibuat: client={tunnel.Info.ClientAddress} server={tunnel.Info.ServerAddress} mtuDilaporkan={tunnel.Info.Mtu} mssDipakai={_mss} rsdPort={tunnel.Info.ServerRsdPort}");
         _pumpTask = Task.Run(() => PumpAsync(_pumpCts.Token));
     }
 
@@ -108,10 +109,12 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         try
         {
             await stream.ConnectAsync(ct).ConfigureAwait(false);
+            AppleLog.Write($"[Tunnel] TCP stream terbuka: lokal={localPort} remote={remotePort}");
             return stream;
         }
-        catch
+        catch (Exception ex)
         {
+            AppleLog.Write($"[Tunnel] TCP stream gagal dibuka: lokal={localPort} remote={remotePort} error={ex.Message}");
             _tcpStreams.TryRemove((localPort, remotePort), out _);
             await stream.DisposeAsync().ConfigureAwait(false);
             throw;
@@ -255,6 +258,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         catch (Exception ex)
         {
             _pumpFailed = true;
+            AppleLog.Write($"[Tunnel] pump berhenti karena error: {ex.Message}; semua TCP={_tcpStreams.Count} UDP={_udpSockets.Count} akan digagalkan");
             foreach (var s in _tcpStreams.Values)
             {
                 s.Fail(ex);
@@ -284,6 +288,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
         {
             return;
         }
+        AppleLog.Write($"[Tunnel] stack ditutup: tcp={_tcpStreams.Count} udp={_udpSockets.Count}");
         try { _pumpCts.Cancel(); } catch (ObjectDisposedException) { }
         foreach (var sock in _udpSockets.Values) sock.Dispose();
         var streams = _tcpStreams.Values.ToArray();
@@ -423,6 +428,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
                 if ((tcp.Flags & TcpHeaderFlags.Rst) != 0)
                 {
                     var resetEx = new IOException($"TCP connection reset by peer on port {_remotePort}.");
+                    AppleLog.Write($"[Tunnel] RST diterima dari iPhone: lokal={_localPort} remote={_remotePort} sndUna={_sndUna} sndNxt={_sndNxt} rcvNxt={_rcvNxt} -> stream digagalkan");
                     _fault ??= resetEx;
                     _synAckTcs.TrySetException(resetEx);
                     _rxChunks.Writer.TryComplete(resetEx);
@@ -632,6 +638,7 @@ public sealed class UserspaceIpv6TunnelStack : IAsyncDisposable, IDisposable
                                 if (seg.Retransmits > MaxRetransmits)
                                 {
                                     timeoutEx = new TimeoutException($"TCP segment on port {_remotePort} was not acknowledged after retries.");
+                                    AppleLog.Write($"[Tunnel] segment tidak di-ACK setelah {MaxRetransmits} retry: lokal={_localPort} remote={_remotePort} seq={seg.Seq} sndUna={_sndUna} rcvNxt={_rcvNxt} -> stream digagalkan");
                                     break;
                                 }
                                 seg.RtoMs = Math.Min(seg.RtoMs * 2, MaxRtoMs);

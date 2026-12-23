@@ -41,8 +41,10 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         if (displaySession is null && hid is null && orientation is null && session is null && clipboard is null && !_isAudioForwardedToPc)
         {
+            _app.Log("[Session] Teardown dilewati: tidak ada stream, HID, clipboard, maupun sesi yang aktif.");
             return;
         }
+        _app.Log($"[Session] Teardown dimulai (allowAutoLock={allowAutoLock}, fastShutdown={fastShutdown}): display={(displaySession is not null)}, hid={(hid is not null)}, clipboard={(clipboard is not null)}, session={(session is not null)}.");
 
         // Blur immediately so no sharp freeze frame lingers behind the disconnected overlay.
         _presenter.SetPrivacyBlur(true);
@@ -77,17 +79,17 @@ public sealed partial class MirroringController : IAsyncDisposable
                     }
                     else
                     {
-                        _app.Log("[HID] iPhone already locked by controller; skipping duplicate PowerLock toggle.");
+                        _app.Log("[HID] Teardown: iPhone sudah dikunci oleh controller; PowerLock tidak dikirim ulang.");
                     }
 
                     if (locked)
                     {
-                        _app.Log("[HID] Locked iPhone screen on stop mirror.");
+                        _app.Log("[HID] Teardown: layar iPhone dikunci (PowerLock) karena allowAutoLock=true dan AutoLockScreenOnStop aktif.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    _app.Log($"[HID] Could not lock iPhone screen: {ex.Message}");
+                    _app.Log($"[HID] Teardown: gagal mengunci layar iPhone: {ex.Message}");
                 }
             }
         }
@@ -112,7 +114,7 @@ public sealed partial class MirroringController : IAsyncDisposable
 
         _currentRotationDegrees = 0;
         _presenter.ResetStream(preservePrivacyBlur: true);
-        _app.Log("[Session] Clean disconnect complete.");
+        _app.Log("[Session] Teardown selesai: stream, clipboard, HID, orientation, dan tunnel sudah ditutup; UI direset.");
         RaiseStateChanged();
     }
 }

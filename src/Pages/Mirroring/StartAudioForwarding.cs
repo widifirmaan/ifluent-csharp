@@ -11,11 +11,12 @@ public sealed partial class MirroringController
     {
         if (_displaySession is not { IsAudioStreamActive: true })
         {
-            _app.Log($"[Audio] CoreDevice audio stream unavailable: {_displaySession?.AudioStartupError ?? "inactive"}");
+            _app.Log($"[Audio] Forward dilewati: stream audio CoreDevice tidak aktif ({_displaySession?.AudioStartupError ?? "inactive"}).");
             return;
         }
         if (_isAudioForwardedToPc && _audioPresenter.IsActive)
         {
+            _app.Log("[Audio] Forward sudah berjalan; tidak memulai ulang.");
             return;
         }
 
@@ -24,12 +25,12 @@ public sealed partial class MirroringController
 
         if (!_audioPresenter.Start())
         {
-            _app.Log($"[Audio] Failed to start PC audio output: {_audioPresenter.LastError ?? "unknown"}");
+            _app.Log($"[Audio] Output audio PC gagal dibuka: {_audioPresenter.LastError ?? "unknown"}; _isAudioForwardedToPc tetap false sehingga auto-mute tidak dijalankan.");
             _isAudioForwardedToPc = false;
             return;
         }
 
         _isAudioForwardedToPc = true;
-        _app.Log("[Audio] Forwarding iPhone audio -> PC (48 kHz AAC-ELD).");
+        _app.Log($"[Audio] Forward suara iPhone -> PC aktif (48 kHz AAC-ELD, volume={prefs.PcAudioVolumePercent}%).");
     }
 }

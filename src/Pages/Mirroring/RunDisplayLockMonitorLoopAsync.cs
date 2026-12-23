@@ -68,7 +68,7 @@ public sealed partial class MirroringController : IAsyncDisposable
                 {
                     if (lastKeyframeRequestMs == 0 || now - lastKeyframeRequestMs >= 60000)
                     {
-                        _app.Log($"[Display] No new frame for {stalledMs / 1000.0:F1}s (frames={presented}, locked={IsIphoneLocked}, dimmed={IsScreenDimmed}, unlocking={IsUnlocking}); requesting keyframe...");
+                        _app.Log($"[Display] Tidak ada frame baru {stalledMs / 1000.0:F1}s (frames={presented}, firstFrame={everPresented}, locked={IsIphoneLocked}, dimmed={IsScreenDimmed}, unlocking={IsUnlocking}); minta keyframe (ambang={keyframeThresholdMs}ms, retry={keyframeRetryMs}ms).");
                     }
                     lastKeyframeRequestMs = now;
                     _ = activeDisplay.RequestKeyframeAsync();

@@ -17,9 +17,18 @@ public partial class ClipboardServer
             try
             {
                 await Task.Delay(55, _cts.Token).ConfigureAwait(false);
-                if (gen != Volatile.Read(ref _localChangeGeneration)) return;
+                if (gen != Volatile.Read(ref _localChangeGeneration))
+                {
+                    SyncWarning?.Invoke("PC clipboard berubah lagi sebelum capture; perubahan sebelumnya dilewati (debounce).");
+                    return;
+                }
                 var captured = await _pcBridge.CaptureCurrentAsync().ConfigureAwait(false);
-                if (captured is null || gen != Volatile.Read(ref _localChangeGeneration)) return;
+                if (captured is null || gen != Volatile.Read(ref _localChangeGeneration))
+                {
+                    SyncWarning?.Invoke($"Capture clipboard PC dilewati (captured={(captured is null ? "null" : "ada")}, generasi={(gen == Volatile.Read(ref _localChangeGeneration) ? "sama" : "berubah")}).");
+                    return;
+                }
+                SyncWarning?.Invoke($"Clipboard PC berubah ({captured.GetType().Name}); mengirim ke iPhone.");
                 await PushPcPayloadAsync(captured, _cts.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { }

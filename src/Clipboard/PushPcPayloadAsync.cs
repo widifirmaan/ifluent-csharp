@@ -14,13 +14,17 @@ public partial class ClipboardServer
         switch (payload)
         {
             case PcClipboardPayload.Skipped skipped:
-                SyncWarning?.Invoke(skipped.Reason);
+                SyncWarning?.Invoke($"Clipboard PC dilewati: {skipped.Reason}");
                 break;
             case PcClipboardPayload.Text text:
             {
                 byte[] utf8 = Encoding.UTF8.GetBytes(text.Value);
                 string hash = LoopGuard.ComputePayloadHash(utf8, "text");
-                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now)) return;
+                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now))
+                {
+                    SyncWarning?.Invoke("Push teks PC dilewati: isi sama dengan yang baru saja disinkronkan (pencegah pantulan).");
+                    return;
+                }
                 PasteboardChangeId cc = await SetOnIphoneAsync(rpc => text.IsWebLink
                     ? rpc.SetWebLinkAsync(text.Value, ct: ct)
                     : rpc.SetTextAsync(text.Value, ct: ct), Fingerprint(utf8), ct).ConfigureAwait(false);
@@ -29,12 +33,17 @@ public partial class ClipboardServer
                 AddHistory(new ClipboardHistoryEntry(Guid.NewGuid(), ClipboardOrigin.Pc, ClipboardContentKind.Text,
                     TruncatePreview(text.Value), $"{utf8.Length} B", utf8, null,
                     text.IsWebLink ? PasteboardUtis.Url : PasteboardUtis.Utf8PlainText, now));
+                SyncWarning?.Invoke($"Teks {utf8.Length} B terkirim ke pasteboard iPhone (changeCount={cc.ChangeCount?.ToString() ?? "n/a"}).");
                 break;
             }
             case PcClipboardPayload.Image img:
             {
                 string hash = LoopGuard.ComputePayloadHash(img.PngBytes, "image");
-                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now)) return;
+                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now))
+                {
+                    SyncWarning?.Invoke("Push gambar PC dilewati: isi sama dengan yang baru saja disinkronkan (pencegah pantulan).");
+                    return;
+                }
                 string label = string.IsNullOrWhiteSpace(img.SuggestedName)
                     ? $"clipboard-image-{now.ToLocalTime():yyyyMMdd-HHmmss}.png"
                     : img.SuggestedName;
@@ -53,6 +62,7 @@ public partial class ClipboardServer
                 _loopGuard.RecordSync(hash, ClipboardOrigin.Pc, now);
                 AddHistory(new ClipboardHistoryEntry(Guid.NewGuid(), ClipboardOrigin.Pc, ClipboardContentKind.Image,
                     label, FormatSize(img.PngBytes.Length), img.PngBytes, null, PasteboardUtis.Png, now));
+                SyncWarning?.Invoke($"Gambar {label} ({img.PngBytes.Length} B) terkirim ke pasteboard iPhone.");
                 break;
             }
             case PcClipboardPayload.SingleFile file:
@@ -69,7 +79,11 @@ public partial class ClipboardServer
                     name = Path.GetFileNameWithoutExtension(name) + ".zip";
                 }
                 string hash = LoopGuard.ComputePayloadHash(bytes, "file");
-                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now)) return;
+                if (_loopGuard.ShouldSuppressEcho(hash, ClipboardOrigin.Pc, now))
+                {
+                    SyncWarning?.Invoke("Push file PC dilewati: isi sama dengan yang baru saja disinkronkan (pencegah pantulan).");
+                    return;
+                }
                 var progress = CreateThrottledProgressReporter(ClipboardTransferDirection.UploadToIphone, name, bytes.Length);
                 PasteboardChangeId cc;
                 try
@@ -87,6 +101,7 @@ public partial class ClipboardServer
                 _loopGuard.RecordSync(hash, ClipboardOrigin.Pc, now);
                 AddHistory(new ClipboardHistoryEntry(Guid.NewGuid(), ClipboardOrigin.Pc, ClipboardContentKind.File,
                     name, FormatSize(bytes.Length), file.PreviewPngBytes ?? [], file.SourceFilePath, uti, now));
+                SyncWarning?.Invoke($"File {name} ({bytes.Length} B) terkirim ke pasteboard iPhone.");
                 break;
             }
         }

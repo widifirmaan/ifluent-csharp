@@ -25,7 +25,7 @@ public partial class LockState
 
                 if (hasPin && pinRecord is not null)
                 {
-                    _log("[HID] Unlock requested  -  waking iPhone and running Auto-Unlock PIN...");
+                    _log("[HID] Unlock diminta: membangunkan iPhone dan mengetik PIN auto-unlock.");
                     unlockSucceeded = await SafeHidAsync(() => hid.TryAutoUnlockWithPinAsync(
                         pinRecord.Pin,
                         pinRecord.NoPin,
@@ -36,7 +36,7 @@ public partial class LockState
                 }
                 else
                 {
-                    _log("[HID] Unlock requested (no saved PIN)  -  waking iPhone and swiping up...");
+                    _log("[HID] Unlock diminta tanpa PIN tersimpan: membangunkan iPhone lalu swipe up.");
                     unlockSucceeded = await SafeHidAsync(async () =>
                     {
                         await hid.PressButtonAsync(IndigoButtonKind.Wake, holdMs: 65, ct).ConfigureAwait(false);
@@ -57,10 +57,12 @@ public partial class LockState
                     {
                         try { await disp.RequestKeyframeAsync().ConfigureAwait(false); } catch { }
                     }
+                    _log("[HID] Unlock berhasil; blur privasi dibuang dan keyframe baru diminta.");
                 }
                 else
                 {
                     _presenter.SuppressExternalLockTransitions(suppressDetectMs: 1200);
+                    _log("[HID] Unlock tidak berhasil; layar tetap dianggap terkunci dan blur dipertahankan.");
                 }
             }
             finally
@@ -78,11 +80,12 @@ public partial class LockState
             if (await hid.LockScreenAsync(force: true, ct: ct).ConfigureAwait(false))
             {
                 _externallyLocked = false;
-                _log("[HID] Locked iPhone screen.");
+                _log("[HID] Lock manual: PowerLock terkirim, layar iPhone dikunci.");
             }
             else if (!_externallyLocked)
             {
                 _presenter.SetPrivacyBlur(false);
+                _log("[HID] Lock manual gagal (debounce atau kondisi lain); blur privasi dibuang.");
             }
         }).ConfigureAwait(false);
         _stateChanged();
