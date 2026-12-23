@@ -10,67 +10,35 @@ namespace iFluent;
 
 public sealed partial class PairingFlow
 {
-    // <summary>Runs every USB provisioning step in order and returns the verified device facts.</summary>
-    public async Task<PairedUsbDevice> RunUsbPairingAsync(
-        uint usbDeviceId,
-        string udid,
-        CancellationToken ct = default)
+    // Runs every USB provisioning step in order and returns the verified device facts.
+    public async Task<PairedUsbDevice> RunUsbPairingAsync(uint usbDeviceId, string udid, CancellationToken ct = default)
     {
+        _log($"[Pairing] Mulai provisioning USB untuk {Short(udid)} (DeviceID={usbDeviceId}).");
 
-        // 1. Pairing record
-        // Proses ini mencari identitas pairing (sertifikat + host key) antara PC dan iPhone.
-        // Jika record sudah ada di usbmuxd / folder Lockdown Windows, dipakai langsung (fromCache = true).
-        // Jika belum ada, iPhone diminta memunculkan dialog "Trust" dan record baru disimpan.
         var (buid, record, fromCache) = await AcquirePairingRecordAsync(usbDeviceId, udid, ct).ConfigureAwait(false);
+        _log($"[Pairing] Pairing record siap (dariCache={fromCache}, BUID={buid}).");
 
-        // 2. Lockdown session
-        // Proses ini membuka sesi terautentikasi ke lockdownd (port 62078) memakai pairing record.
-        // Jika record dari cache ditolak iPhone (misal iPhone sudah di-reset / "Forget This Device"),
-        // maka record lama dihapus dan pairing ulang lewat dialog Trust dijalankan otomatis.
-        var (lockStream, lockdown, effectiveRecord) = await OpenAuthenticatedLockdownAsync(
-            usbDeviceId, udid, buid, record, fromCache, ct).ConfigureAwait(false);
+        var (lockStream, lockdown, effectiveRecord) = await OpenAuthenticatedLockdownAsync(usbDeviceId, udid, buid, record, fromCache, ct).ConfigureAwait(false);
         record = effectiveRecord;
 
         await using (lockStream)
         using (lockdown)
         {
-            // 3. Device info
-            // Proses ini membaca data dasar iPhone (nama, model, versi iOS, ECID).
-            // Jika ada field yang tidak tersedia, dipakai nilai default agar langkah berikutnya tetap jalan.
             var info = await ReadDeviceInfoAsync(lockdown, ct).ConfigureAwait(false);
+            _log($"[Pairing] Info iPhone: nama={info.Name}, model={info.ProductType}, iOS={info.ProductVersion}, ECID={info.Ecid}.");
             var device = new UsbDevice(usbDeviceId, udid, info, lockdown, record);
 
-            // 4. Wi-Fi sync
-            // Proses ini menyalakan "Sync with this iPhone over Wi-Fi" di iPhone.
-            // Jika gagal, setup dihentikan karena iPhone tidak akan bisa dihubungi setelah kabel dicabut.
             await EnableWifiSyncAsync(device, ct).ConfigureAwait(false);
-
-            // 5. Developer Mode
-            // Proses ini memastikan Developer Mode iPhone aktif; jika belum, dicoba diaktifkan lewat AMFI.
-            // Jika iPhone tetap menolak / perlu restart manual, user diminta menyalakannya sendiri lalu Retry.
             await EnsureDeveloperModeAsync(device, ct).ConfigureAwait(false);
-
-            // 6. RemotePairing keys
-            // Proses ini menukar kunci RemotePairing (identitas Ed25519 + AltIrk) untuk koneksi Wi-Fi nanti.
             await ProvisionRemotePairingAsync(device, ct).ConfigureAwait(false);
-
-            // 7-8. DDI + USB tunnel
-            // Proses ini memasang Developer Disk Image bila perlu, lalu membuka tunnel CoreDevice lewat USB
-            // dan memverifikasi RSD (Remote Service Discovery).
-            // Jika tunnel gagal dibuka, stack dibersihkan dan user diminta memeriksa koneksi internet untuk DDI.
             var (stack, rsd) = await OpenUsbTunnelAsync(device, ct).ConfigureAwait(false);
-            try
-            {
-                Report(PairingStep.UsbTunnel, 100, "USB pairing complete. Unplug the cable to go wireless.");
-                return new PairedUsbDevice(
-                    udid, info.Name, info.ProductType, info.ProductVersion, info.Ecid,
-                    stack, rsd);
-            }
-            catch
-            {
-                await stack.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
+
+            _log($"[Pairing] Provisioning USB selesai; tunnel CoreDevice + RSD siap (layanan RSD={rsd.Services.Count}).");
+            Report(PairingStep.UsbTunnel, 100, "USB pairing complete. Unplug the cable to go wireless.");
+            return new PairedUsbDevice(udid, info.Name, info.ProductType, info.ProductVersion, info.Ecid, stack, rsd);
         }
     }
+
+    private static string Short(string udid) =>
+        udid.Length <= 8 ? udid : udid[..4] + "..." + udid[^4..];
 }
