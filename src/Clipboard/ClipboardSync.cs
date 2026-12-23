@@ -9,19 +9,19 @@ namespace IphoneFluent.Clipboard;
 //
 // Rules:
 // 1. Text stays text. Files stay files: bytes and filename are copied unchanged, no conversion, no zip.
-// 2. iPhone -> PC: watch com.apple.pasteboard.notify.changed, PULL with promiseSecondary, then RESOLVE
-//    the one content type we need. File names come from the iPhone metadata (promised-file-name,
-//    filename, file-url, bookmark). The file is written to clipboard_inbox with that exact name and
-//    placed on the PC clipboard as CF_HDROP.
+// 2. iPhone -> PC: poll the pasteboard change id (nonce, changeCount); when it changes, PULL with
+//    promiseSecondary, then RESOLVE the one content type we need. File names come from the iPhone
+//    metadata (promised-file-name, filename, file-url, bookmark). The file is written to
+//    clipboard_inbox with that exact name and placed on the PC clipboard as CF_HDROP.
 // 3. PC -> iPhone: on PC clipboard change, capture the single item and SET it on the iPhone pasteboard:
 //    text as UTF-8 text, a file as the file bytes plus its exact filename metadata. No zipping.
 // 4. Echo prevention: changes caused by our own SET are remembered by (nonce, changeCount) and by
-//    payload hash, so they are not pushed back. The iPhone change notification is only a trigger:
-//    the actual content is always read from the pasteboard.
-// 5. One pasteboard connection per operation; operations are serialized so replies cannot cross.
+//    payload hash, so they are not pushed back.
+// 5. Each pasteboard operation uses its own connection (the poller keeps one connection open),
+//    and operations are serialized so replies cannot cross.
 public sealed class ClipboardSync : IAsyncDisposable
 {
-    private const string PasteboardChangedNotification = "com.apple.pasteboard.notify.changed";
+    private const int PollIntervalMs = 700;
 
     private readonly IphoneSession _session;
     private readonly WindowsClipboardBridge _pcBridge;
@@ -59,7 +59,7 @@ public sealed class ClipboardSync : IAsyncDisposable
         _inbox.PruneOlderThan(TimeSpan.FromHours(12));
         await _pcBridge.StartWatchingAsync().ConfigureAwait(false);
         _ = Task.Run(() => WatchIphoneAsync(_cts.Token));
-        _log("[Clipboard] Sync dimulai: menonton clipboard PC dan notifikasi pasteboard iPhone.");
+        _log("[Clipboard] Sync dimulai: menonton clipboard PC dan polling changeCount pasteboard iPhone.");
     }
 
     public async Task StopAsync()
@@ -104,39 +104,46 @@ public sealed class ClipboardSync : IAsyncDisposable
     // iPhone -> PC
     // ------------------------------------------------------------------
 
+    // Polls the iPhone pasteboard's change id (PULL allPromised: metadata only, no content) every
+    // PollInterval. The notification_proxy service is not used: it is a Darwin notification relay
+    // that the device resets when idle, and the pasteboard change id is the authoritative signal.
+    // A persistent connection is used for polling; it is reopened when the device resets it.
+    // The keepalive PING in RemoteXpcClient keeps the connection from being reset while it is idle
+    // between polls.
+
     private async Task WatchIphoneAsync(CancellationToken ct)
     {
+        PasteboardServiceClient? poller = null;
         while (!ct.IsCancellationRequested)
         {
-            NotificationProxyClient? notifications = null;
             try
             {
-                var stream = await _session.OpenServiceStreamAsync(NotificationProxyClient.RsdServiceName, ct).ConfigureAwait(false);
-                notifications = await NotificationProxyClient.CreateAsync(stream, ct).ConfigureAwait(false);
-                await notifications.ObserveAsync(PasteboardChangedNotification, ct).ConfigureAwait(false);
-                _log("[Clipboard] Listener iPhone tersambung; memantau com.apple.pasteboard.notify.changed.");
+                if (poller is null || poller.IsFaulted)
+                {
+                    if (poller is not null)
+                    {
+                        try { await poller.DisposeAsync().ConfigureAwait(false); } catch { }
+                        poller = null;
+                    }
+                    poller = await OpenPasteboardClientAsync(ct).ConfigureAwait(false);
+                    _log("[Clipboard] Koneksi polling pasteboard iPhone tersambung; memantau changeCount.");
+                }
 
+                var snapshot = await poller.PullChangeIdAsync(ct: ct).ConfigureAwait(false);
+                var change = ChangeId(snapshot);
                 if (_lastChange is null)
                 {
                     // What the device holds when monitoring starts is not a change.
-                    var initial = await PullSnapshotAsync(PasteboardDataPolicy.AllPromised, ct).ConfigureAwait(false);
-                    _lastChange = ChangeId(initial);
-                    _log($"[Clipboard] Snapshot awal iPhone dibaca (changeCount={_lastChange?.ChangeCount?.ToString() ?? "n/a"}); tidak disalin ke PC.");
+                    _lastChange = change;
+                    _log($"[Clipboard] Snapshot awal iPhone dibaca (changeCount={change?.ChangeCount?.ToString() ?? "n/a"}); tidak disalin ke PC.");
                 }
-                else
+                else if (change is not null && change != _lastChange)
                 {
+                    _log($"[Clipboard] changeCount iPhone berubah menjadi {change.Value.ChangeCount}; membaca isi pasteboard.");
                     await CheckIphonePasteboardAsync(ct).ConfigureAwait(false);
                 }
 
-                while (!ct.IsCancellationRequested)
-                {
-                    var evt = await notifications.ReceiveAsync(ct).ConfigureAwait(false);
-                    if (string.Equals(evt.Get("Name")?.AsString(), PasteboardChangedNotification, StringComparison.Ordinal))
-                    {
-                        _log("[Clipboard] Notifikasi pasteboard berubah dari iPhone diterima.");
-                        await CheckIphonePasteboardAsync(ct).ConfigureAwait(false);
-                    }
-                }
+                await Task.Delay(PollIntervalMs, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -144,17 +151,19 @@ public sealed class ClipboardSync : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                _log($"[Clipboard] Listener iPhone putus ({ex.Message}); koneksi notification_proxy dibuka ulang dalam 2 detik.");
-            }
-            finally
-            {
-                if (notifications is not null)
+                _log($"[Clipboard] Polling pasteboard iPhone putus ({ex.Message}); koneksi dibuka ulang dalam 2 detik.");
+                if (poller is not null)
                 {
-                    try { await notifications.DisposeAsync().ConfigureAwait(false); } catch { }
+                    try { await poller.DisposeAsync().ConfigureAwait(false); } catch { }
+                    poller = null;
                 }
+                try { await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
             }
-            try { await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false); }
-            catch (OperationCanceledException) { break; }
+        }
+        if (poller is not null)
+        {
+            try { await poller.DisposeAsync().ConfigureAwait(false); } catch { }
         }
     }
 
@@ -172,6 +181,18 @@ public sealed class ClipboardSync : IAsyncDisposable
             }
             _lastChange = change;
 
+            // Our own SET: skip before reading content. The snapshot we pull may carry only
+            // metadata for a file we just sent (promiseSecondary resolves the primary type only),
+            // so "no content readable" must not be treated as a device copy.
+            lock (_stateLock)
+            {
+                if (change is not null && _ownChanges.Contains(change.Value))
+                {
+                    _log($"[Clipboard] iPhone -> PC dilewati: changeCount={change.Value.ChangeCount} berasal dari SET aplikasi ini.");
+                    return;
+                }
+            }
+
             var content = await ExtractIphoneContentAsync(snapshot, ct).ConfigureAwait(false);
             if (content is null)
             {
@@ -181,11 +202,6 @@ public sealed class ClipboardSync : IAsyncDisposable
 
             lock (_stateLock)
             {
-                if (change is not null && _ownChanges.Contains(change.Value))
-                {
-                    _log($"[Clipboard] iPhone -> PC dilewati: changeCount={change.Value.ChangeCount} berasal dari SET aplikasi ini.");
-                    return;
-                }
                 var now = DateTimeOffset.UtcNow;
                 PruneLocked(now);
                 string hash = LoopGuardHash(content.Value.Bytes, content.Value.Kind);

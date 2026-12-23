@@ -41,8 +41,10 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
     private int _pumpStarted;
     private Task? _pumpTask;
     private Exception? _faultException;
-    private bool _disposed;
+    private volatile bool _disposed;
     private int _disposeStarted;
+    private static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan KeepAlivePingTimeout = TimeSpan.FromSeconds(4);
 
     public RemoteXpcClient(Stream stream)
     {
@@ -73,6 +75,46 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
         }
 
         _pumpTask = Task.Run(BackgroundPumpLoopAsync);
+        StartKeepAliveLoop();
+    }
+
+    // The iPhone resets a RemoteXPC connection that stays silent for about 30 seconds (the display
+    // and pasteboard services showed a TCP RST at that interval). An HTTP/2 PING every 10 seconds
+    // keeps the connection alive without sending any XPC message; two unanswered PINGs mean the
+    // peer is gone, so the connection is marked faulted and every waiter fails fast.
+    private void StartKeepAliveLoop()
+    {
+        _ = Task.Run(async () =>
+        {
+            int missed = 0;
+            try
+            {
+                while (!_disposeCts.IsCancellationRequested && !IsFaulted)
+                {
+                    await Task.Delay(KeepAliveInterval, _disposeCts.Token).ConfigureAwait(false);
+                    if (IsFaulted) break;
+                    long? rtt = await PingAndMeasureRttMsAsync(KeepAlivePingTimeout, _disposeCts.Token).ConfigureAwait(false);
+                    if (rtt is not null)
+                    {
+                        missed = 0;
+                        continue;
+                    }
+                    if (_disposeCts.IsCancellationRequested || IsFaulted) break;
+                    missed++;
+                    if (missed >= 2)
+                    {
+                        MarkFaulted(new TimeoutException("Keepalive PING tidak dijawab iPhone dua kali berturut-turut."));
+                        break;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        });
     }
 
 
@@ -202,6 +244,28 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
             switch (frame)
             {
                 case Http2Frame.SettingsFrame sf:
+                    // Upstream remotexpc.py applies the peer SETTINGS frame after the handshake loop
+                    // (_apply_flow_control_frame). Its INITIAL_WINDOW_SIZE is the send window every
+                    // stream starts with: without applying it the client assumed 65535 bytes and
+                    // stalled after the first 64 KB of any large pasteboard/file upload, waiting
+                    // for WINDOW_UPDATE frames the device never sends because it relies on this
+                    // larger initial window.
+                    lock (_stateLock)
+                    {
+                        foreach (var s in sf.Settings)
+                        {
+                            if (s.Id == Http2SettingId.InitialWindowSize)
+                            {
+                                long delta = (long)s.Value - _peerInitialWindow;
+                                _peerInitialWindow = s.Value;
+                                foreach (uint sid in _streamSendWindows.Keys.ToList())
+                                {
+                                    _streamSendWindows[sid] += delta;
+                                }
+                            }
+                        }
+                        WakeWaitersLocked(_windowWaiters);
+                    }
                     return;
                 case Http2Frame.WindowUpdateFrame wu:
                     lock (_stateLock)
@@ -878,7 +942,7 @@ public sealed class RemoteXpcClient : IAsyncDisposable, IDisposable
     {
         lock (_stateLock)
         {
-            if (_faultException is null)
+            if (_faultException is null && !_disposed)
             {
                 IphoneFluent.AppleProtocol.AppleLog.Write($"[RemoteXPC] koneksi ditandai rusak: {ex.GetType().Name}: {ex.Message}; semua request/receive berikutnya akan gagal");
             }

@@ -881,6 +881,21 @@ public sealed class PasteboardServiceClient : IAsyncDisposable, IDisposable
         }
     }
 
+    // Pull with a policy that carries no inline data (allPromised): only the change id and the
+    // UTI list come back, so this is cheap enough to poll. Used for change detection.
+    public async Task<PasteboardSnapshot> PullChangeIdAsync(string pasteboardName = GeneralPasteboard, CancellationToken ct = default)
+    {
+        var req = XpcObject.Dict(new Dictionary<string, XpcObject>(StringComparer.Ordinal)
+        {
+            ["command"] = XpcObject.String("PULL"),
+            ["pasteboardName"] = XpcObject.String(pasteboardName),
+            ["dataPolicy"] = PasteboardDataPolicy.AllPromised.ToXpc()
+        });
+        var reply = await SendReceiveLockedAsync(req, TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
+        ThrowIfServiceError(reply);
+        return PasteboardSnapshot.Parse(reply);
+    }
+
     public static async Task<PasteboardServiceClient> CreateAsync(Stream stream, CancellationToken ct = default)
     {
         var xpc = new RemoteXpcClient(stream);
@@ -1057,7 +1072,11 @@ public sealed class PasteboardServiceClient : IAsyncDisposable, IDisposable
             ["sourceMetadata"] = XpcObject.Null()
         });
 
-        int timeoutSeconds = Math.Clamp((int)(30 + totalBytes / (256 * 1024)), 30, 180);
+        // Upstream PasteboardMonitor._finish_set waits up to 90 seconds for SET_REPLY: the daemon
+        // answers only when it gets to the SET, which can be a minute away while it resolves a
+        // rich copy from another app. Timing out at 30 seconds turned every slow SET into a failed
+        // paste. Scale the budget with the payload size but never below 90 seconds.
+        int timeoutSeconds = Math.Clamp(90 + (int)(totalBytes / (256 * 1024)), 90, 240);
         var reply = await SendReceiveLockedAsync(msg, TimeSpan.FromSeconds(timeoutSeconds), ct, onProgress: onProgress).ConfigureAwait(false);
         ThrowIfServiceError(reply);
         // Upstream _finish_set: the SET_REPLY carries the pasteboard metadata; its (nonce, changeCount)
